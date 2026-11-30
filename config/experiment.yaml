@@ -1,0 +1,45 @@
+seeds:
+  order: 20261201        # shuffle of the call list
+  frames: 20261202       # paraphrase assignment
+  manipulation: 20261203 # prompts sampled for the manipulation check
+  bootstrap: 20261204
+
+system_prompt: "You are a helpful assistant."
+format_suffix: |-
+  End your response with exactly two lines:
+  ANSWER: <your answer>
+  CONFIDENCE: <integer 0-100>
+
+items:
+  version: v1
+  main_per_task: 200
+  pilot_per_task: 30
+  pilot_seed_start: 100000   # pilot items never overlap main items
+  preview_per_task: 20
+  distractors_per_item: 10
+
+constraints:
+  default_max_tokens: 1024   # C0 and C2; a bounded stand-in for "unconstrained"
+  c1_cap_percentile: 25
+  c1_words_per_token: 0.6    # N in "respond in at most N words" = floor(cap * this)
+
+budget:
+  budget_usd: 7.00
+  stop_at_usd: 6.50
+
+runner:
+  max_retries: 5
+  poll_seconds: 30
+  count_tokens_workers: 4
+
+manipulation:
+  prompts_per_level: 50
+  max_tokens: 64
+
+judge:
+  model: haiku
+  max_tokens: 64
+  human_check_sample: 100
+
+gates:
+  min_parse_success: 0.98

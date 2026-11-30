@@ -1,0 +1,26 @@
+# Exact model IDs only; never floating aliases. Prices are Message Batches API rates in
+# USD per million tokens, checked against platform.claude.com pricing on 2026-12-01.
+# Neither model accepts a non-default temperature, so the provider default is used.
+models:
+  haiku:
+    provider: anthropic
+    id: claude-haiku-5-5
+    role: main
+    reasoning: false
+    temperature: provider_default
+    thinking: {type: disabled}
+    effort: {C0: medium, C1: low, C2: medium}   # medium is the provider default
+    price_per_mtok: {input: 0.05, output: 0.25}  # prompts up to 100k tokens
+  opus:
+    provider: anthropic
+    id: claude-opus-5-5
+    role: preview
+    reasoning: true
+    temperature: provider_default
+    thinking: null   # omitted: this model rejects {type: disabled}
+    effort: {C0: medium, C1: low, C2: medium}
+    price_per_mtok: {input: 2.00, output: 10.00}
+    # The runner refuses to call a model while this key is present.
+    blocked: >-
+      The spec says thinking is off, but Claude Opus 5.5 cannot turn thinking off.
+      Decide how to run the preview, record it in DEVIATIONS.md, then delete this key.
