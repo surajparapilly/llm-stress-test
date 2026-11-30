@@ -45,16 +45,17 @@ def judge_calls(records: list[dict]) -> list[Call]:
     return calls
 
 
-def export_human_check(where) -> int:
+def export_human_check(where, phase: str) -> int:
     """Write a random sample of judged replies with an empty column for the human label."""
     config = experiment_config()
-    judged = read_jsonl(where.raw / "judge" / "calls_judge.jsonl")
-    sources = {r["call_id"]: r for phase in ("pilot", "main")
+    judged = [r for r in read_jsonl(where.raw / "judge" / "calls_judge.jsonl")
+              if r["judged_call_id"].startswith(f"{phase}-")]
+    sources = {r["call_id"]: r
                for path in (where.raw / phase).glob("calls_*.jsonl") for r in read_jsonl(path)}
     judged.sort(key=lambda r: r["call_id"])
     size = min(config["judge"]["human_check_sample"], len(judged))
     sample = random.Random(config["seeds"]["order"]).sample(judged, size)
-    out = where.results / "judge_human_check.csv"
+    out = where.results / f"judge_human_check_{phase}.csv"
     if out.exists() or not sample:
         return 0  # never overwrite labels a person may have filled in
     with open(out, "w", newline="", encoding="utf-8") as handle:
@@ -80,7 +81,7 @@ def run(phase: str, mock: bool, submit: bool) -> None:
         return
     executor.run(calls, where.raw / "judge" / "calls_judge.jsonl")
     score_phase(phase, where)
-    print(f"human-check sample rows written: {export_human_check(where)}")
+    print(f"human-check sample rows written: {export_human_check(where, phase)}")
 
 
 def main() -> None:
