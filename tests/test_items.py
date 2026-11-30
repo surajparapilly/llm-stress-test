@@ -1,0 +1,76 @@
+import collections
+import re
+
+from common import TASKS
+from generators.base import item_hash
+from generators.build_items import GENERATORS, build
+
+
+def test_regeneration_is_deterministic_and_matches_frozen_files(items):
+    for item_set, folder in (("main", "v1"), ("pilot", "pilot")):
+        for task, rebuilt in build(item_set).items():
+            assert rebuilt == items[folder, task]
+
+
+def test_hashes_and_ids(items):
+    everything = [i for group in items.values() for i in group]
+    assert all(item_hash(i) == i["item_hash"] for i in everything)
+    assert len({i["item_id"] for i in everything}) == len(everything)
+    assert len({i["text"] for i in everything}) == len(everything), "duplicate item text"
+
+
+def test_difficulty_is_even(items):
+    for group in items.values():
+        counts = collections.Counter(i["difficulty"] for i in group)
+        assert set(counts) == {1, 2, 3}
+        assert max(counts.values()) - min(counts.values()) <= 1
+
+
+def test_distractors_only_add_lines(items):
+    for group in items.values():
+        for item in group:
+            added = item["text_overload"].split("\n")
+            for line in item["distractors"]:
+                added.remove(line)
+            assert len(item["distractors"]) == 10
+            assert added == item["text"].split("\n")
+
+
+def test_distractors_cannot_touch_the_answer(items):
+    for (_, task), group in items.items():
+        for item in group:
+            joined = " ".join(item["distractors"]).lower()
+            if task == "T1":
+                unit = re.search(r"starts the day with \d+ (.+)\.", item["text"]).group(1)
+                assert unit not in joined
+            elif task == "T2":
+                assert not any(a in joined for a in item["meta"]["attributes"])
+                assert "weight" not in joined and "score" not in joined
+            elif task == "T3":
+                words = {v.lower() for vs in item["meta"]["values"].values() for v in vs}
+                assert not words & set(re.findall(r"[a-z]+", joined))
+                assert "house" not in joined
+            else:
+                assert not re.search(r"\$|%|chance|certain|option|plan\b", joined)
+
+
+def test_t4_balance(items):
+    main = items["v1", "T4"]
+    cells = collections.Counter(
+        tuple(i["meta"][k] for k in ("ev_ratio", "sure_letter", "domain", "scenario_type"))
+        for i in main)
+    assert len(cells) == 40 and set(cells.values()) == {5}
+
+
+def test_preview_subset(items):
+    for task in TASKS:
+        chosen = [i for i in items["v1", task] if i["preview"]]
+        assert len(chosen) == 20
+    t4 = [i for i in items["v1", "T4"] if i["preview"]]
+    for key in ("ev_ratio", "sure_letter", "domain", "scenario_type"):
+        counts = collections.Counter(i["meta"][key] for i in t4)
+        assert len(set(counts.values())) == 1, (key, counts)
+
+
+def test_every_task_has_a_generator():
+    assert set(GENERATORS) == set(TASKS)
