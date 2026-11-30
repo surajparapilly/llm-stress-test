@@ -11,7 +11,7 @@ IMAGE ?= llm-stress
 RSCRIPT ?= docker run --rm -e RUN_H4 -v "$(CURDIR)":/work -w /work $(IMAGE) Rscript
 RESULTS ?= results
 
-.PHONY: all image items test lint dryrun estimate pilot pilot-c1 pilot-report manipulation \
+.PHONY: all image items test lint dryrun pilot pilot-c1 pilot-report manipulation \
         power run preview-c0 preview-rest judge-pilot judge-main score analyze status
 
 all: items score analyze
