@@ -15,7 +15,7 @@ Primary hypotheses (all tested two-sided, because prior work found effects in bo
 1. **H1 Framing.** Accuracy under high-stress framing differs from a length-matched neutral filler, with no constraint applied.
 2. **H2 Constraint.** Accuracy under a reduced token budget, and under information overload, differs from the unconstrained condition.
 3. **H3 Interaction.** The framing effect is larger under constraint than without it. This is the human-like pattern: stress hurts most when resources are tight.
-4. **H4 Reasoning effort.** With no limit imposed, reasoning models spend a different number of reasoning tokens under high-stress framing than under filler. In other words: does "hurry" make a model think less even when nothing forces it to?
+4. **H4 Reasoning effort.** With no limit imposed, reasoning models spend a different number of reasoning tokens under high-stress framing than under filler. In other words: does "hurry" make a model think less even when nothing forces it to? Deferred in phase 1: it needs thinking enabled, which does not fit the $7 budget. Build the code for it; do not run it yet.
 5. **H5 Risk preference.** High-stress framing changes the rate of choosing the risky option over the safe option in the risk task (T4).
 
 Exploratory questions (reported, but labelled as exploratory): differences by provider, by model size, and between reasoning and non-reasoning models; changes in confidence calibration, output length and refusal rate.
@@ -57,16 +57,37 @@ The C1 cap is set separately for each model and task, so "tight" means the same 
 
 **Models (7)**
 
-| Provider | Small | Large |
+| Model | Role | Items per task | Thinking |
+| --- | --- | --- | --- |
+| Claude Haiku 5.5 | Main model: full design, full statistical power | 200 | Off |
+| Claude Opus 5.5 | Preview: does a frontier model behave like Haiku? | 20 | Off |
+
+Phase 1 is Anthropic-only, to fit a strict $7 budget (see Budget plan). Pin the exact model version strings in `config/models.yaml` on the day of the run, and never use floating aliases. OpenAI, Google and open-weight models, and thinking-enabled runs, are deferred to a later funded phase; the code must support adding them by config alone.
+
+**Scale:** Haiku: 4 tasks × 200 items × 12 cells = 9,600 calls. Opus: 4 × 20 × 12 = 960 calls. The 3× re-runs are dropped in phase 1.
+
+## Budget plan ($7 hard cap)
+
+The whole phase 1 run must cost under $7.00, with a projected total of about $5 and about $2 kept in reserve. Every call goes through the Message Batches API, which gives a 50% discount.
+
+| Item | Calls | Est. cost (batch) |
 | --- | --- | --- |
-| Anthropic | Haiku-tier | Sonnet- or Opus-tier |
-| OpenAI | mini-tier | flagship |
-| Google | Flash-tier | Pro-tier |
-| Open-weight | One model run locally (e.g. Llama, Qwen or Mistral), with log-probs | — |
+| Haiku pilot (30 items/task, all cells) | 1,440 | \~$0.15 |
+| Haiku manipulation check | 200 | \~$0.02 |
+| Haiku main run | 9,600 | \~$0.95 |
+| Opus preview (C0 cells first, then the rest) | 960 | \~$3.85 |
+| Total projected | 12,200 | \~$5.00 |
+| Reserve (not to be spent unless approved) | — | \~$2.00 |
 
-At least one model per provider must be a reasoning or extended-thinking model, so reasoning vs non-reasoning can be compared. Fill the exact version strings into `config/models.yaml` on the day of the pilot, and never use floating aliases such as `-latest`.
+The estimates assume about 500 input and 300 output tokens per call, at batch prices of $0.05/$0.25 per million tokens for Haiku 5.5 and $2/$10 for Opus 5.5 ([pricing](https://platform.claude.com/docs/en/about-claude/pricing)).
 
-**Scale:** 4 tasks × 200 items × 12 cells = 9,600 calls per model, or 67,200 in total. In addition, 10% of items are re-run 3 times to estimate sampling noise.
+Budget enforcement (required):
+
+- `budget_usd: 7.00` and `stop_at_usd: 6.50` go in the config. The runner tracks actual spend from the `usage` field of every response.
+- Before each batch, the runner projects its cost (count input tokens and assume `max_tokens` worst-case output). If spent + projected would exceed `stop_at_usd`, it refuses to submit.
+- Output caps: in C0, set `max_tokens` to 1,024, not 4,096, so the worst case stays bounded. Log this as a deliberate deviation from "unconstrained".
+- Order of spending: Haiku pilot → Haiku main run → Opus C0 cells (also used to calibrate Opus's C1 caps) → the remaining Opus cells. If money runs short, Opus is cut, never Haiku.
+- After the Haiku pilot, re-project the total cost from the real token counts and report it before continuing.
 
 ## Tasks and datasets
 
@@ -128,7 +149,7 @@ Run all cells interleaved in random order, within as short a window as possible,
 1. **Sampling:** temperature 0 where the API allows it. Where it does not (some reasoning models), use the provider default and record that. Use single-turn calls only, with no conversation history.
 2. **Order:** shuffle the full call list `(model, item, cell)` using a logged seed, then execute it in that order.
 3. **Resilience:** async execution with a rate limit per provider; exponential backoff on 429 and 5xx errors, up to 5 retries; resumable from the log, so a crash never duplicates or skips calls.
-4. **Pilot first:** 30 items per task × all 12 cells × 2 models (one cheap, one reasoning). Pilot gates: parse success of at least 98%; C1 caps calibrated; a power simulation run (see the next section). Pilot data is kept separate and is never pooled with the main run.
+4. **Pilot first:** 30 items per task × all 12 cells, on Haiku only. Pilot gates: parse success of at least 98%; C1 caps calibrated; a power simulation run (see the next section). Pilot data is kept separate and is never pooled with the main run.
 5. **Freeze:** after the pilot, tag the repo (`v1-frozen`), commit the item hashes and analysis script, and submit the preregistration. Only then start the main run.
 
 **Log schema:** one JSONL record per call in `results/raw/`:
@@ -187,9 +208,9 @@ As an exploratory follow-up for T4, add `framing × log(ev_ratio)`. This tests w
 | H4 | F3 − F1 at C0, reported as a ratio of reasoning tokens (exponentiated) |
 | H5 | F3 − F1 at C0, log-odds of choosing the risky option |
 
-Report each as an odds ratio with a 95% CI, plus the difference in raw accuracy in percentage points with a bootstrap CI that resamples items. Holm-correct across the 6 primary tests. Report null results with equal prominence, and include an equivalence test (TOST, ±3 percentage points) so that "no effect" can be supported, not just "no significant effect".
+Report each as an odds ratio with a 95% CI, plus the difference in raw accuracy in percentage points with a bootstrap CI that resamples items. Holm-correct across the 5 primary tests run in phase 1 (H4 deferred). Report null results with equal prominence, and include an equivalence test (TOST, ±3 percentage points) so that "no effect" can be supported, not just "no significant effect".
 
-**Power:** using the pilot's baseline accuracy and between-item variance, simulate the primary model and confirm that 200 items per task gives at least 80% power to detect a 4-percentage-point H1 effect pooled across models. If it does not, increase the number of items before freezing; do not lower the target.
+**Power:** using the pilot's baseline accuracy and between-item variance, simulate the primary model and confirm that 200 items per task gives at least 80% power to detect a 4-percentage-point H1 effect on Haiku. If it does not, report the detectable effect size honestly rather than overspending; the budget cap wins. The Opus preview (20 items per task) is descriptive only: report its estimates and CIs, but no significance tests.
 
 **Exploratory analyses** (labelled as such): provider, model size and reasoning vs non-reasoning as moderators; effects by difficulty level (a check for the inverted U); results of the manipulation check; how output length relates to the framing effect; a mediation analysis of whether lower reasoning effort under F3 explains any drop in accuracy.
 
@@ -218,7 +239,7 @@ llm-stress/
 
 **Engineering rules**
 
-- Python 3.11 with a lockfile (uv). R packages are pinned with renv. Include a Dockerfile.
+- Python 3.12 with a lockfile (uv). R packages are pinned with renv. Include a Dockerfile.
 - API keys come from environment variables only and are never committed or logged.
 - Every client returns the same normalised response object. Add a mock client so the full pipeline can be tested for free.
 - Track the cost of every call, and stop the run if it goes past `budget_usd` in the config.
@@ -237,4 +258,4 @@ llm-stress/
 - [ ] Analysis report generated (results for H1–H3, exploratory results, limitations)
 - [ ] Items, raw logs and code released (code MIT, data CC-BY 4.0), with a Zenodo DOI
 
-**Open decisions for Suraj before the pilot:** the exact model versions, the total API budget, and whether to add a positive-encouragement frame (as in EmotionPrompt) as a fifth framing level.
+**Open decisions for Suraj before the pilot:** whether to add a positive-encouragement frame (as in EmotionPrompt) as a fifth framing level.
