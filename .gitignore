@@ -12,3 +12,7 @@ wheels/
 
 # macOS
 .DS_Store
+
+# Local run state
+results/mock/
+results/raw/pending/
