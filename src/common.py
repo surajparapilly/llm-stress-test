@@ -1,8 +1,10 @@
 """Shared paths, configuration loading and JSONL helpers."""
 
+import copy
 import hashlib
 import json
 import os
+from functools import lru_cache
 from pathlib import Path
 
 import yaml
@@ -16,9 +18,15 @@ FRAMINGS = ("F0", "F1", "F2", "F3")
 CONSTRAINTS = ("C0", "C1", "C2")
 
 
-def load_yaml(path: Path) -> dict:
+@lru_cache(maxsize=32)
+def _parse_yaml(path: str, modified_ns: int) -> dict:
     with open(path, encoding="utf-8") as handle:
         return yaml.safe_load(handle) or {}
+
+
+def load_yaml(path: Path) -> dict:
+    """Parse once per file version; callers get their own copy."""
+    return copy.deepcopy(_parse_yaml(str(path), os.stat(path).st_mtime_ns))
 
 
 def experiment_config() -> dict:
