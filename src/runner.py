@@ -88,8 +88,9 @@ def plan(phase: str, model_key: str, constraints: list[str], caps_path: Path) ->
     for order, (item, framing, constraint) in enumerate(cells):
         if constraint not in constraints:
             continue
-        cap = caps[item["task"]]["max_tokens"] if constraint == "C1" else None
-        prompt = render(item, framing, constraint, paraphrases[item["item_id"]], cap)
+        cap = caps[item["task"]] if constraint == "C1" else {}
+        prompt = render(item, framing, constraint, paraphrases[item["item_id"]],
+                        cap.get("max_tokens"), cap.get("words"))
         request = make_request(model, constraint, prompt)
         record = {
             "phase": phase, "model_key": model_key, "provider": model["provider"],

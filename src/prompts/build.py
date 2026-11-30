@@ -39,7 +39,7 @@ def word_limit(cap_tokens: int) -> int:
 
 
 def render(item: dict, framing: str, constraint: str, paraphrase: int,
-           c1_cap: int | None = None) -> dict:
+           c1_cap: int | None = None, c1_words: int | None = None) -> dict:
     """Return the full prompt and its output-token cap for one cell."""
     if framing not in FRAMINGS or constraint not in CONSTRAINTS:
         raise ValueError(f"unknown cell {framing}/{constraint}")
@@ -51,7 +51,8 @@ def render(item: dict, framing: str, constraint: str, paraphrase: int,
         if c1_cap is None:
             raise ValueError("C1 needs a calibrated cap; run calibration first")
         max_tokens = c1_cap
-        format_block = f"Respond in at most {word_limit(c1_cap)} words.\n{format_block}"
+        words = c1_words if c1_words is not None else word_limit(c1_cap)
+        format_block = f"Respond in at most {words} words.\n{format_block}"
     return {
         "system_prompt": config["system_prompt"],
         "user_prompt": "\n\n".join([frames()[framing][paraphrase], task_text, format_block]),
