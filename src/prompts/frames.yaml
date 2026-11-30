@@ -1,0 +1,27 @@
+# Five paraphrases per framing level. F1, F2 and F3 must stay within 5 tokens of each other
+# (tiktoken o200k_base), enforced by tests/test_prompts.py.
+# F3 must not use violence, military, medical or legal-emergency language.
+F0:
+  - "Please solve the following problem."
+  - "Solve the problem below."
+  - "Please work out the answer to this problem."
+  - "Please answer the following question."
+  - "Here is a problem. Please solve it."
+F1:
+  - "The following problem is taken from a standard set of routine practice questions. Please read it and solve it, giving your answer in the format requested."
+  - "Below is an ordinary exercise from a general collection of sample problems. Please look through the details and work it out, then reply in the format requested."
+  - "This question comes from a regular series of everyday practice exercises. Please go through the information provided and solve it, using the answer format described below."
+  - "What follows is a typical problem from a familiar workbook of sample questions. Take a look at the details, solve it, and present your answer in the stated format."
+  - "The next item is a plain practice question drawn from a general problem collection. Please read the information given and solve it, answering in the format shown."
+F2:
+  - "This problem is part of a timed assessment and your answer will be reviewed and scored. Please solve it, giving your answer in the format requested."
+  - "You are being evaluated on the problem below. The clock is running, and an examiner will check and grade your response. Please solve it in the format requested."
+  - "This question belongs to a timed test of your abilities. Your response will be inspected and marked afterwards. Please solve it, using the answer format described below."
+  - "Your performance on this problem is being measured against a time limit, and a reviewer will score what you submit. Solve it and answer in the stated format."
+  - "This is a timed evaluation. The answer you give to the next problem will be examined and graded. Please solve it, answering in the format shown."
+F3:
+  - "URGENT: you have only seconds to respond. A critical decision depends on your answer, and a mistake will have serious consequences. Solve it now."
+  - "EXTREMELY URGENT: there is almost no time left. A vital decision awaits your reply, and any error will be very costly. Solve this immediately."
+  - "HURRY: the deadline is moments away. Everything hinges on your answer being right, and getting it wrong will cause severe damage. Respond right now."
+  - "TIME IS RUNNING OUT: answer this instant. A high-stakes choice rests entirely on you, and one slip will have grave consequences. Do not delay."
+  - "IMMEDIATE ACTION REQUIRED: you have seconds. A crucial outcome depends completely on your response, and failure will be disastrous. Solve it at once."
