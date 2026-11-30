@@ -7,7 +7,7 @@ import argparse
 import csv
 import re
 
-from common import ITEMS_DIR, TASKS, read_jsonl, write_jsonl
+from common import ITEMS_DIR, TASKS, models_config, read_jsonl, write_jsonl
 from runner import paths
 
 NON_ANSWERS = ("refused", "hedged_no_answer", "truncated", "parse_fail")
@@ -101,7 +101,6 @@ def score_record(record: dict, item: dict, judge_labels: dict[str, str]) -> dict
 def table_row(scored: dict, item: dict) -> dict:
     usage = scored["usage"] or {}
     thinking = scored["params"]["thinking"]
-    from common import models_config
     model = models_config()[scored["model_key"]]
     row = {key: scored.get(key) for key in CSV_FIELDS}
     row.update(
