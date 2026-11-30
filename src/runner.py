@@ -170,7 +170,8 @@ def run_phase(phase: str, model_key: str, constraints: list[str], mock: bool, su
     calls = plan(phase, model_key, constraints, where.caps)
     executor = make_executor(model_key, where, mock)
     log_path = where.log(phase, model_key)
-    pending = [c for c in calls if c.call_id not in executor.done(log_path)]
+    done = executor.done(log_path)
+    pending = [c for c in calls if c.call_id not in done]
     if max_calls is not None:
         pending = pending[:max_calls]
     print(f"{phase}/{model_key} {' '.join(constraints)}: {len(calls)} planned, "

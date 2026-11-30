@@ -36,6 +36,19 @@ def test_plan_is_shuffled_deterministically(tmp_path):
     assert all(len(i) <= 64 for i in ids)
 
 
+def test_log_reads_do_not_grow_with_the_number_of_calls(tmp_path, item_index, monkeypatch):
+    many = runner.plan("pilot", "haiku", ["C0"], tmp_path / "caps.yaml")
+    reads = []
+    for size in (10, 200):
+        executor = build(tmp_path / str(size), item_index)
+        original, count = executor.done, []
+        monkeypatch.setattr(executor, "done",
+                            lambda path, f=original, c=count: c.append(1) or f(path))
+        executor.run(many[:size], tmp_path / str(size) / "raw" / "pilot" / "calls_haiku.jsonl")
+        reads.append(len(count))
+    assert reads[0] == reads[1]
+
+
 def test_c1_requires_caps(tmp_path):
     with pytest.raises(runner.PlanError):
         runner.plan("pilot", "haiku", ["C1"], tmp_path / "caps.yaml")

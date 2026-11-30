@@ -99,7 +99,8 @@ class Executor:
             if max_calls is not None:
                 pending = pending[: max(0, max_calls - submitted)]
             if not pending:
-                return len([c for c in calls if c.call_id not in self.done(log_path)])
+                done = self.done(log_path)
+                return sum(c.call_id not in done for c in calls)
             self._submit(pending, log_path)
             submitted += len(pending)
             self.collect_open()
