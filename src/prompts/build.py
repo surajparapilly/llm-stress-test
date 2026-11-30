@@ -24,7 +24,7 @@ def paraphrase_assignment(items: list[dict]) -> dict[str, int]:
     assignment: dict[str, int] = {}
     for task in sorted({i["task"] for i in items}):
         rng = random.Random(f"{seed}:{task}")
-        group = [i for i in items if i["task"] == task]
+        group = sorted((i for i in items if i["task"] == task), key=lambda i: i["item_id"])
         rng.shuffle(group)
         group.sort(key=lambda i: i["difficulty"])  # stable: random order within difficulty
         count = len(frames()["F0"])
