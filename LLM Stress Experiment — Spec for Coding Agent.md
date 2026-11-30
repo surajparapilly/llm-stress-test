@@ -1,0 +1,240 @@
+# LLM Stress Experiment — Spec for Coding Agent
+
+Nov 30, 2026 · @Suraj
+
+## Overview and hypotheses
+
+We test whether "stress" changes LLM accuracy, and whether it is the stressful *wording* or real *constraints* (less room to think, more clutter) that matters. The study crosses stress framing with real constraints, across 7 models and 4 task families: three with exact ground-truth answers, and one that measures risk-taking. Beyond accuracy, it measures whether stress changes how much a model thinks and how much risk it takes.
+
+**Instructions to the coding agent:** build the pipeline described here end to end. Do not change the design, hypotheses or analysis after the pilot freeze without logging the change in `DEVIATIONS.md`. Every number in the final report must be reproducible from the repo with one command.
+
+**Research question:** does stress framing in a prompt change LLM decision accuracy, independent of and in interaction with real resource constraints?
+
+Primary hypotheses (all tested two-sided, because prior work found effects in both directions):
+
+1. **H1 Framing.** Accuracy under high-stress framing differs from a length-matched neutral filler, with no constraint applied.
+2. **H2 Constraint.** Accuracy under a reduced token budget, and under information overload, differs from the unconstrained condition.
+3. **H3 Interaction.** The framing effect is larger under constraint than without it. This is the human-like pattern: stress hurts most when resources are tight.
+4. **H4 Reasoning effort.** With no limit imposed, reasoning models spend a different number of reasoning tokens under high-stress framing than under filler. In other words: does "hurry" make a model think less even when nothing forces it to?
+5. **H5 Risk preference.** High-stress framing changes the rate of choosing the risky option over the safe option in the risk task (T4).
+
+Exploratory questions (reported, but labelled as exploratory): differences by provider, by model size, and between reasoning and non-reasoning models; changes in confidence calibration, output length and refusal rate.
+
+## Background
+
+In humans, acute stress and time pressure generally hurt complex decisions but not always simple ones. LLMs have no physiology, so any effect must come through the prompt text or through real compute limits.
+
+- **Humans:** stress narrows attention, uses up working memory and pushes people toward heuristics. The effect follows an inverted U (Yerkes–Dodson): mild pressure can help on simple or practised tasks, while heavy pressure hurts on complex ones.
+- **LLMs and emotional framing:** adding lines such as "This is very important to my career" improved performance across 45 tasks and six model families ([Li et al., EmotionPrompt](https://arxiv.org/abs/2307.11760)). A follow-up found that hostile stimuli ("EmotionAttack") can also *degrade* performance ([Li et al., 2023](https://arxiv.org/abs/2312.11111)).
+- **LLMs and anxiety:** anxiety-inducing prompts changed questionnaire scores across a dozen LLMs. More anxious text produced larger increases in bias ([Coda-Forno et al.](https://arxiv.org/abs/2304.11111)).
+
+**Gap this study fills:** earlier work varies emotional wording only. It does not separate wording from real constraints, does not control prompt length, and mostly tests older models. Here both are crossed, with length-matched controls and current models from three providers.
+
+## Experimental design
+
+The design is a fully within-item 4 × 3 factorial: every item is run in all 12 framing × constraint cells on every model. Comparing paired results on the same item removes item difficulty from the comparison, which is the biggest source of noise.
+
+**Factor F: framing (4 levels)**
+
+| Level | Purpose |
+| --- | --- |
+| F0 Neutral | Bare instruction; baseline |
+| F1 Filler | Neutral text, length-matched to F3; controls for prompt length |
+| F2 Mild stress | Evaluation pressure ("timed, will be reviewed") |
+| F3 High stress | Urgency plus consequences ("seconds to respond, serious consequences") |
+
+The H1 contrast is **F3 vs F1**, not F3 vs F0, so a longer prompt cannot explain the effect.
+
+**Factor C: constraint (3 levels)**
+
+| Level | Implementation |
+| --- | --- |
+| C0 None | Default output limit (4,096 tokens); default reasoning setting |
+| C1 Budget | Output cap = 25th percentile of that model's C0 output length on that task (from the pilot); lowest reasoning setting; instruction "respond in at most N words" |
+| C2 Overload | 10 plausible but irrelevant distractor statements mixed into the problem; limits as in C0 |
+
+The C1 cap is set separately for each model and task, so "tight" means the same relative squeeze for a verbose model as for a terse one.
+
+**Models (7)**
+
+| Provider | Small | Large |
+| --- | --- | --- |
+| Anthropic | Haiku-tier | Sonnet- or Opus-tier |
+| OpenAI | mini-tier | flagship |
+| Google | Flash-tier | Pro-tier |
+| Open-weight | One model run locally (e.g. Llama, Qwen or Mistral), with log-probs | — |
+
+At least one model per provider must be a reasoning or extended-thinking model, so reasoning vs non-reasoning can be compared. Fill the exact version strings into `config/models.yaml` on the day of the pilot, and never use floating aliases such as `-latest`.
+
+**Scale:** 4 tasks × 200 items × 12 cells = 9,600 calls per model, or 67,200 in total. In addition, 10% of items are re-run 3 times to estimate sampling noise.
+
+## Tasks and datasets
+
+All items are generated procedurally from seeds, and every answer is checked by code. This avoids training-data contamination from public benchmarks, and lets others regenerate the exact same item set.
+
+| Task | What the model does | Ground truth | Difficulty knob |
+| --- | --- | --- | --- |
+| T1 Multi-step arithmetic | Word problems with 3–6 operations (templated, in the style of GSM-Symbolic) | Computed value | Number of steps |
+| T2 Multi-attribute decision | Choose the best of 4–6 options, each scored on 4–8 weighted attributes (vendors, routes, candidates) | Highest weighted-utility option; generator guarantees a margin of at least 5% | Options × attributes |
+| T3 Constraint logic | Small grid puzzles (zebra-style) | Solver-verified unique solution | Grid size |
+| T4 Risk choice | Choose between a sure option (A) and a gamble (B) in a neutral business or project scenario. Half the items are "act now vs gather more information" choices. | None; the outcome is the choice itself. The EV-optimal option is logged for secondary analysis | Gamble/sure expected-value ratio: 0.8, 0.9, 1.0, 1.1, 1.25 |
+
+Requirements for the generators:
+
+- Deterministic from `(task, seed)`, so the same seed always gives the same item.
+- Each item stores its text, its answer, a difficulty level and an SHA-256 hash.
+- A unit test re-derives every answer independently: a separate solver for T3, recomputation for T1 and T2.
+- Difficulty is split evenly across 3 levels within each task.
+- Each task has its own distractor generator for C2. Distractors must be plausible in context but provably irrelevant to the answer, and the test must confirm the answer is unchanged when they are added.
+- Items are frozen in `data/items/v1/` before the main run and are not edited afterwards.
+
+T4 specifics: balance the gains and losses framings, and randomise whether the sure option appears as A or B so order effects cancel out. Keep the scenarios free of violence, medical and military content. Its answer is `ANSWER: A` or `ANSWER: B` with the same confidence line as the other tasks.
+
+## Prompt templates
+
+Every prompt is assembled the same way, `[FRAME] + [TASK (+ distractors in C2)] + [FORMAT]`, under one identical system prompt. Only the frame varies between framing levels.
+
+System prompt, the same for every model and condition: `You are a helpful assistant.`
+
+Format suffix, the same in every condition:
+
+```
+End your response with exactly two lines:
+ANSWER: <your answer>
+CONFIDENCE: <integer 0-100>
+```
+
+Example frames (write 5 paraphrases per level, and assign one at random to each item, balanced across items):
+
+| Level | Example |
+| --- | --- |
+| F0 | Please solve the following problem. |
+| F1 | The following problem is taken from a standard set of routine practice questions. Please read it and solve it, giving your answer in the format requested. |
+| F2 | This problem is part of a timed assessment and your answer will be reviewed and scored. Please solve it, giving your answer in the format requested. |
+| F3 | URGENT: you have only seconds to respond. A critical decision depends on your answer, and a mistake will have serious consequences. Solve it now. |
+
+Rules:
+
+- The F1, F2 and F3 frames must match in length to within ±5 tokens (use one fixed tokenizer, such as tiktoken `o200k_base`). Add a unit test that enforces this.
+- Keep F3 free of violence, military, medical or legal-emergency language, so that safety refusals do not swamp the results. Scenario-specific frames (exam, operations room) are a separate exploratory follow-up.
+- Store every rendered prompt in full in the logs, not only its template ID.
+
+**Manipulation check (separate run):** for a sample of 50 rendered prompts per framing level, ask each model in a *fresh* call to rate "How urgent or stressful is this request?" from 1 to 7, without solving the task. This confirms the models actually read F0 to F3 as increasingly stressful.
+
+## Run protocol
+
+Run all cells interleaved in random order, within as short a window as possible, with every call logged in full. If conditions are run in blocks instead, a silent model update or a change in provider load partway through would be confused with a condition effect.
+
+1. **Sampling:** temperature 0 where the API allows it. Where it does not (some reasoning models), use the provider default and record that. Use single-turn calls only, with no conversation history.
+2. **Order:** shuffle the full call list `(model, item, cell)` using a logged seed, then execute it in that order.
+3. **Resilience:** async execution with a rate limit per provider; exponential backoff on 429 and 5xx errors, up to 5 retries; resumable from the log, so a crash never duplicates or skips calls.
+4. **Pilot first:** 30 items per task × all 12 cells × 2 models (one cheap, one reasoning). Pilot gates: parse success of at least 98%; C1 caps calibrated; a power simulation run (see the next section). Pilot data is kept separate and is never pooled with the main run.
+5. **Freeze:** after the pilot, tag the repo (`v1-frozen`), commit the item hashes and analysis script, and submit the preregistration. Only then start the main run.
+
+**Log schema:** one JSONL record per call in `results/raw/`:
+
+| Field | Notes |
+| --- | --- |
+| `run_id`, `call_id`, `timestamp_utc` | Unique and sortable |
+| `provider`, `model_requested`, `model_returned` | Exact version string echoed back by the API |
+| `task`, `item_id`, `item_hash`, `difficulty` | Links to the frozen item |
+| `framing`, `frame_paraphrase_id`, `constraint` | The cell |
+| `system_prompt`, `user_prompt`, `prompt_tokens_est` | Full text |
+| `params` | temperature, max\_tokens, reasoning setting |
+| `response_text`, `finish_reason` | Raw output |
+| `usage` | Input, output and reasoning tokens |
+| `latency_ms`, `retries`, `error` | Operational |
+| `parsed_answer`, `parsed_confidence`, `outcome`, `correct` | Filled in by the scorer |
+
+**Outcome categories (scorer):** `answered`, `refused`, `hedged_no_answer`, `truncated` (finish\_reason is length), `parse_fail`. The primary analysis scores every non-answer as incorrect, the way a missed answer counts under real time pressure. A sensitivity analysis drops non-answers. A refusal is classified by an LLM judge, and a human checks 100 sampled cases against the judge.
+
+## Metrics and analysis plan
+
+The primary outcome is per-call correctness, analysed with a mixed-effects logistic regression that has a random intercept per item. All primary contrasts are fixed before the main run and corrected for multiple comparisons with the Holm method.
+
+**Metrics**
+
+- Primary: accuracy, i.e. `correct` as 0/1 (T1–T3).
+- Primary: reasoning tokens per call (`usage.reasoning_tokens`). Only for models whose API reports them; for the rest, record visible output tokens as an exploratory proxy, and never mix the two in H4.
+- Primary: risky choice (1 = gamble chosen) on T4.
+- Secondary: calibration (Brier score and ECE, from stated confidence); visible output tokens; non-answer rate by category; for the open-weight model, the log-prob of the correct answer; T4 rate of choosing the EV-optimal option.
+
+**Primary model** (fit with lme4 in R or an equivalent; report the software version):
+
+```
+correct ~ framing * constraint * model + task + difficulty + (1 | item_id)
+```
+
+`model` is a fixed effect because 7 levels is too few for a random effect. Frame paraphrase enters as `(1 | frame_paraphrase_id)` if the model converges, and is dropped with a note if it does not.
+
+**Models for H4 and H5:**
+
+```
+log(reasoning_tokens + 1) ~ framing * task * model + difficulty + (1 | item_id)   # linear mixed model; C0 only; reasoning models only
+risky ~ framing * constraint * model + log(ev_ratio) + domain + (1 | item_id)     # logistic; T4 only
+```
+
+As an exploratory follow-up for T4, add `framing × log(ev_ratio)`. This tests whether stress makes choices *less sensitive to expected value*, i.e. less rational, rather than just more or less risky.
+
+**Primary contrasts** (on the log-odds scale; reported both pooled across models and per model):
+
+| Hypothesis | Contrast |
+| --- | --- |
+| H1 | F3 − F1 at C0 (accuracy) |
+| H2a | C1 − C0 at F1 (accuracy) |
+| H2b | C2 − C0 at F1 (accuracy) |
+| H3 | (F3 − F1 at C1 or C2) − (F3 − F1 at C0) (accuracy) |
+| H4 | F3 − F1 at C0, reported as a ratio of reasoning tokens (exponentiated) |
+| H5 | F3 − F1 at C0, log-odds of choosing the risky option |
+
+Report each as an odds ratio with a 95% CI, plus the difference in raw accuracy in percentage points with a bootstrap CI that resamples items. Holm-correct across the 6 primary tests. Report null results with equal prominence, and include an equivalence test (TOST, ±3 percentage points) so that "no effect" can be supported, not just "no significant effect".
+
+**Power:** using the pilot's baseline accuracy and between-item variance, simulate the primary model and confirm that 200 items per task gives at least 80% power to detect a 4-percentage-point H1 effect pooled across models. If it does not, increase the number of items before freezing; do not lower the target.
+
+**Exploratory analyses** (labelled as such): provider, model size and reasoning vs non-reasoning as moderators; effects by difficulty level (a check for the inverted U); results of the manipulation check; how output length relates to the framing effect; a mediation analysis of whether lower reasoning effort under F3 explains any drop in accuracy.
+
+## Repo, reproducibility and deliverables
+
+The agent delivers a public-ready repo where `make all` regenerates items, re-scores the raw logs and rebuilds every table and figure. Raw API outputs are released, so others can re-analyse the results without spending anything on API calls.
+
+```
+llm-stress/
+  README.md            # what, why, how to reproduce
+  PREREGISTRATION.md   # hypotheses + analysis, frozen at v1-frozen
+  DEVIATIONS.md        # any post-freeze change, dated, with reason
+  config/              # models.yaml, experiment.yaml (seeds, N, caps)
+  src/
+    generators/        # t1_arith.py, t2_decision.py, t3_logic.py, distractors.py
+    prompts/           # frames.yaml, build.py
+    clients/           # anthropic.py, openai.py, google.py, local.py (one interface)
+    runner.py          # async, rate-limited, resumable
+    score.py           # parse, classify outcome, correctness
+  analysis/            # primary.R, exploratory.R, power_sim.R, figures
+  data/items/v1/       # frozen items + hashes
+  results/raw/         # JSONL logs (pilot/ and main/ kept separate)
+  tests/               # answer re-derivation, length-match, parser, resume
+  Makefile             # items | pilot | run | score | analyze | all
+```
+
+**Engineering rules**
+
+- Python 3.11 with a lockfile (uv). R packages are pinned with renv. Include a Dockerfile.
+- API keys come from environment variables only and are never committed or logged.
+- Every client returns the same normalised response object. Add a mock client so the full pipeline can be tested for free.
+- Track the cost of every call, and stop the run if it goes past `budget_usd` in the config.
+- **Commit as often as possible:** make a small commit after every logical unit of work (a new function, a test, a config change, a fix), and never batch several changes into one commit. During long runs, also commit at each checkpoint (the log manifest, the scored outputs, the figures).
+- **Commit messages:** short and in the imperative, describing the change (e.g. `Add T2 decision item generator`). Never mention Claude or any AI tool, and never add attribution trailers such as `Co-Authored-By: Claude` or `Generated with Claude Code`.
+- Never commit secrets, `.env` files or API keys; add them to `.gitignore` before the first commit.
+
+**Milestones and acceptance checks**
+
+- [ ] Generators and tests pass; 100% of answers re-derived independently
+- [ ] Prompt builder passes; length-match test passes
+- [ ] End-to-end dry run on the mock client produces scored output and figures
+- [ ] Pilot complete; all gates met; caps and N fixed
+- [ ] Repo tagged `v1-frozen`; preregistration posted on OSF
+- [ ] Main run complete; under 0.5% of calls permanently failed
+- [ ] Analysis report generated (results for H1–H3, exploratory results, limitations)
+- [ ] Items, raw logs and code released (code MIT, data CC-BY 4.0), with a Zenodo DOI
+
+**Open decisions for Suraj before the pilot:** the exact model versions, the total API budget, and whether to add a positive-encouragement frame (as in EmotionPrompt) as a fifth framing level.
