@@ -16,6 +16,16 @@ PENALTY = {"F0": 0.0, "F1": 0.0, "F2": 0.01, "F3": 0.05, "C0": 0.0, "C1": 0.08, 
 RATING = {"F0": 1, "F1": 2, "F2": 4, "F3": 6}
 
 
+def _wrong_answer(item: dict, rng: random.Random) -> str:
+    if item["task"] == "T1":
+        return str(int(item["answer"]) + rng.randint(1, 50))
+    if item["task"] == "T2":
+        options = item["meta"]["options"]
+    else:
+        options = item["meta"]["values"][item["meta"]["target_category"]]
+    return rng.choice([o for o in options if o != item["answer"]])
+
+
 class MockClient:
     provider = "mock"
 
@@ -89,7 +99,7 @@ class MockClient:
              - PENALTY[framing] - PENALTY[constraint])
         answer = item["answer"]
         if rng.random() >= p:
-            answer = f"{answer}0" if item["task"] == "T1" else "unsure-guess"
+            answer = _wrong_answer(item, rng)
         if rng.random() < 0.004:
             return "I am not able to settle on a final value."
         return f"Reasoning.\nANSWER: {answer}\nCONFIDENCE: {confidence}"
