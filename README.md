@@ -10,8 +10,8 @@ four procedurally generated tasks (arithmetic, weighted decisions, logic grids, 
 Phase 1 runs Claude Haiku 5.5 on the full design, with a small descriptive Claude Opus 5.5
 preview, under a hard budget of US$7. The full design is in the spec document in this folder.
 
-**Status:** the pipeline is built and tested on a mock client. No paid model calls have been
-made and there are no results.
+**Status:** before the freeze. Pilot runs on Haiku are complete or in progress (see
+`DEVIATIONS.md`); the main run has not started and there are no study results.
 
 ## Reproduce
 
@@ -34,19 +34,22 @@ free worst-case estimate; it submits only with `SUBMIT=--submit`.
 
 | Step | Command |
 | --- | --- |
-| 1. Pilot, C0 and C2 | `make pilot` |
-| 2. Calibrate C1 caps, then pilot C1 | `make pilot-c1` |
-| 3. Refusal judge, gates, cost re-projection, power | `make judge-pilot pilot-report power` |
-| 4. Manipulation check | `make manipulation` |
-| 5. Freeze: commit caps, tag `v1-frozen`, preregister | by hand |
-| 6. Haiku main run | `make run` |
-| 7. Opus preview (blocked until the open decision is made) | `make preview-c0 preview-rest` |
-| 8. Judge, then rebuild everything | `make judge-main all` |
+| 1. Pilot (all 12 cells) | `make pilot` |
+| 2. Refusal judge, gates, cost re-projection, power | `make judge-pilot pilot-report power` |
+| 3. Manipulation check | `make manipulation` |
+| 4. Freeze: tag `v1-frozen`, preregister | by hand |
+| 5. Haiku main run | `make run` |
+| 6. Opus preview (blocked until the open decision is made) | `make preview-c0 preview-rest` |
+| 7. Judge, then rebuild everything | `make judge-main all` |
+
+Pre-freeze diagnostics: `python -m probes sweep` (T1/T2 difficulty) and
+`python -m probes rerun-truncated`.
 
 ### Budget safety
 
-- Before each batch: committed spend + worst case (counted input tokens, `max_tokens` output)
-  must not exceed `stop_at_usd` (US$6.50), or nothing is sent. Use `--max-calls` to send less.
+- Each batch is the largest run of pending calls whose committed spend plus worst case
+  (counted input tokens, `max_tokens` output) stays within `stop_at_usd` (US$6.50). Actual
+  costs then free room for the next batch; the run stops when no further call fits.
 - Spend comes from the `usage` field of each response. Unfinished batches stay reserved at
   their worst case.
 - The runner enforces the spending order: Haiku main run before Opus, Opus C0 before the rest.
@@ -62,10 +65,10 @@ Keep `results/raw/` (including `batches.jsonl`): it is the record of what was pa
 
 | Path | Contents |
 | --- | --- |
-| `config/` | Models, prices, seeds, budget; `caps.yaml` is written by calibration |
+| `config/` | Models, prices, seeds, limits and budget |
 | `src/` | Generators, prompts, clients, executor, runner, scorer, judge |
 | `analysis/` | R: primary, exploratory and power scripts |
-| `data/items/` | Frozen main (`v1/`) and pilot items, with SHA-256 hashes |
+| `data/items/` | Main (`v1/`), current pilot, sweep and archived round 1 items, with hashes |
 | `results/raw/` | One JSONL record per API call |
 | `tests/` | Answer re-derivation from item text, prompt length match, parser, resume, budget |
 
