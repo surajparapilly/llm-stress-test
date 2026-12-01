@@ -6,7 +6,7 @@ from fractions import Fraction
 import pytest
 
 VARIANTS = ("text", "text_overload")
-SETS = ("v1", "pilot")
+SETS = ("v1", "pilot", "pilot2")
 
 
 def solve_t1(text: str) -> str:
@@ -15,9 +15,12 @@ def solve_t1(text: str) -> str:
         (r"^Then (\d+) more .+ arrive\.$", lambda v, n: v + n),
         (r"^After that, (\d+) .+ are sent away\.$", lambda v, n: v - n),
         (r"^Next, new stock multiplies the number of .+ by (\d+)\.$", lambda v, n: v * n),
-        (r"split into (\d+) equal groups, and only one group is kept\.$", None),
+        (r"^Then the number of .+ is divided by (\d+), and any remainder is dropped\.$",
+         lambda v, n: v // n),
+        (r"split into (\d+) equal groups, and only one group is kept\.$", None),  # round 1
     )
     for line in text.split("\n"):
+        # Every operation line must be understood, so none can be silently skipped.
         for pattern, apply in patterns:
             match = re.search(pattern, line)
             if not match:
@@ -40,7 +43,7 @@ def solve_t2(text: str) -> tuple[str, float]:
     weights = pairs(re.search(r"^Weights: (.+)\.$", text, re.M).group(1))
     assert sum(weights.values()) == 100
     totals = {}
-    for letter, body in re.findall(r"^Option ([A-F]) scores: (.+)\.$", text, re.M):
+    for letter, body in re.findall(r"^Option ([A-O]) scores: (.+)\.$", text, re.M):
         scores = pairs(body)
         assert scores.keys() == weights.keys()
         totals[letter] = sum(weights[a] * scores[a] for a in weights)
@@ -123,20 +126,24 @@ def solve_t3(text: str) -> tuple[set[str], int]:
     return {next(m for m in members if s[m] == s[subject]) for s in partials}, len(partials)
 
 
-@pytest.mark.parametrize("item_set", SETS)
+@pytest.mark.parametrize("item_set", (*SETS, "sweep"))
 @pytest.mark.parametrize("variant", VARIANTS)
 def test_t1_answers(items, item_set, variant):
     for item in items[item_set, "T1"]:
         assert solve_t1(item[variant]) == item["answer"], item["item_id"]
 
 
-@pytest.mark.parametrize("item_set", SETS)
+# Smallest allowed relative margin for the winner, by sweep level (level 1 is round 1's rule).
+MIN_MARGIN = {1: 0.05, 2: 0.005, 3: 0.003, 4: 0.002, 5: 0.001}
+
+
+@pytest.mark.parametrize("item_set", (*SETS, "sweep"))
 @pytest.mark.parametrize("variant", VARIANTS)
 def test_t2_answers_and_margin(items, item_set, variant):
     for item in items[item_set, "T2"]:
         best, margin = solve_t2(item[variant])
         assert best == item["answer"], item["item_id"]
-        assert margin >= 0.05, item["item_id"]
+        assert margin >= MIN_MARGIN[item["meta"].get("level", 1)], item["item_id"]
 
 
 @pytest.mark.parametrize("item_set", SETS)

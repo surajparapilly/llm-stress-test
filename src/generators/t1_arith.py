@@ -1,4 +1,8 @@
-"""T1: multi-step arithmetic word problems with 3 to 6 operations."""
+"""T1: multi-step arithmetic word problems.
+
+LEVELS are the settings tried in the difficulty sweep; DIFFICULTY picks the three used for
+items.
+"""
 
 from generators.base import difficulty_for, make_item, rng_for
 from generators.distractors import T1_TEMPLATES, numbered
@@ -13,51 +17,58 @@ SETTINGS = (
     ("museum store", "catalogued objects"),
     ("recycling centre", "glass bottles"),
 )
-OPERATIONS_BY_DIFFICULTY = {1: (3,), 2: (4,), 3: (5, 6)}
-LIMIT = 100_000
+# level -> number of operations, range for additions and subtractions, range for factors
+LEVELS = {
+    1: {"operations": 6, "terms": (100, 999), "factors": (2, 9)},
+    2: {"operations": 9, "terms": (1_000, 9_999), "factors": (12, 29)},
+    3: {"operations": 13, "terms": (1_000, 9_999), "factors": (12, 97)},
+    4: {"operations": 18, "terms": (10_000, 99_999), "factors": (12, 97)},
+    5: {"operations": 26, "terms": (10_000, 99_999), "factors": (103, 997)},
+}
+DIFFICULTY = {1: 2, 2: 3, 3: 4}  # item difficulty -> level
+CEILING = 1_000_000_000
+FLOOR = 100
 
 
-def _step(kind: str, value: int, unit: str, rng) -> tuple[str, int, dict] | None:
-    """Return (sentence, new value, record), or None if this step is not valid here."""
+def _step(kind: str, value: int, unit: str, spec: dict, rng) -> tuple[str, int, int]:
+    """Return (sentence, new value, operand)."""
     if kind == "add":
-        n = rng.randint(17, 480)
-        return f"Then {n} more {unit} arrive.", value + n, {"op": kind, "n": n}
+        n = rng.randint(*spec["terms"])
+        return f"Then {n} more {unit} arrive.", value + n, n
     if kind == "sub":
-        if value < 40:
-            return None
-        n = rng.randint(13, min(value - 1, 480))
-        return f"After that, {n} {unit} are sent away.", value - n, {"op": kind, "n": n}
+        n = rng.randint(*spec["terms"])
+        return f"After that, {n} {unit} are sent away.", value - n, n
+    n = rng.randint(*spec["factors"])
     if kind == "mul":
-        n = rng.randint(2, 7)
-        text = f"Next, new stock multiplies the number of {unit} by {n}."
-        return text, value * n, {"op": kind, "n": n}
-    divisors = [d for d in range(2, 10) if value % d == 0 and value // d >= 20]
-    if not divisors:
-        return None
-    n = rng.choice(divisors)
-    text = f"The {unit} are then split into {n} equal groups, and only one group is kept."
-    return text, value // n, {"op": kind, "n": n}
+        return f"Next, new stock multiplies the number of {unit} by {n}.", value * n, n
+    text = f"Then the number of {unit} is divided by {n}, and any remainder is dropped."
+    return text, value // n, n
 
 
-def generate(seed: int) -> dict:
+def build(seed: int, level: int, difficulty: int) -> dict:
+    spec = LEVELS[level]
     rng = rng_for("T1", seed)
-    difficulty = difficulty_for(seed)
-    n_ops = rng.choice(OPERATIONS_BY_DIFFICULTY[difficulty])
     place, unit = rng.choice(SETTINGS)
-    start = rng.randint(120, 960)
-    lines = [f"A {place} starts the day with {start} {unit}."]
-    value, steps = start, []
-    while len(steps) < n_ops:
-        # Always include a multiplication or division, so items are not pure addition chains.
-        kinds = ("add", "sub", "mul", "div")
-        if len(steps) == n_ops - 1 and not any(s["op"] in ("mul", "div") for s in steps):
-            kinds = ("mul",)
-        result = _step(rng.choice(kinds), value, unit, rng)
-        if result is None or result[1] > LIMIT:
-            continue
-        sentence, value, record = result
-        lines.append(sentence)
-        steps.append(record)
+    n_operations = spec["operations"]
+    while True:
+        start = rng.randint(*spec["terms"])
+        lines = [f"A {place} starts the day with {start} {unit}."]
+        value, steps, attempts = start, [], 0
+        while len(steps) < n_operations and attempts < 1_000:
+            attempts += 1
+            kind = rng.choice(("add", "sub", "mul", "div"))
+            sentence, result, n = _step(kind, value, unit, spec, rng)
+            if not FLOOR <= result <= CEILING:
+                continue
+            lines.append(sentence)
+            steps.append({"op": kind, "n": n})
+            value = result
+        # At least a third of the steps multiply or divide, with at least one of each.
+        kinds = [s["op"] for s in steps]
+        heavy = kinds.count("mul") + kinds.count("div")
+        if (len(steps) == n_operations and heavy >= n_operations // 3
+                and "mul" in kinds and "div" in kinds):
+            break
     return make_item(
         task="T1",
         seed=seed,
@@ -68,5 +79,10 @@ def generate(seed: int) -> dict:
         answer=str(value),
         distractors=numbered(T1_TEMPLATES, 10, rng_for("T1", seed, "distract"), place=place),
         first_slot=1,
-        meta={"start": start, "steps": steps, "n_operations": n_ops},
+        meta={"start": start, "steps": steps, "n_operations": n_operations, "level": level},
     )
+
+
+def generate(seed: int) -> dict:
+    difficulty = difficulty_for(seed)
+    return build(seed, DIFFICULTY[difficulty], difficulty)
