@@ -23,8 +23,12 @@ H4 (reasoning effort) is deferred and will not be tested in phase 1.
 ## Models
 
 - `correct ~ framing * constraint + task + difficulty + (1 | item_id) + (1 | frame_paraphrase_id)`
-- `risky ~ framing * constraint + log(ev_ratio) + domain + (1 | item_id) + (1 | frame_paraphrase_id)`
-  (see open decision O2 in `DEVIATIONS.md`)
+- `risky ~ framing * constraint + advantage * domain + (1 | item_id) + (1 | frame_paraphrase_id)`
+
+`advantage` = (EV gamble − EV sure) / |EV sure|, so positive means the gamble is better; its
+levels are −0.20, −0.10, 0, +0.10 and +0.25. `domain` is coded −0.5 (gain) and +0.5 (loss).
+No T4 item has a dominated option: the gamble probability is at most 60% and the gamble amount
+is at least 25% larger than the sure amount.
 
 The paraphrase intercept is dropped, with a note, if the model does not converge or is
 singular. Each contrast is reported as an odds ratio with 95% CI and as a percentage-point
@@ -43,6 +47,25 @@ with main-run data. The Opus preview is descriptive: estimates and intervals, no
 pilot simulation**. If it is below 80%, the detectable effect size is reported; the budget cap
 takes priority over sample size.
 
-## Exploratory
+## Exploratory (outside the five primary tests)
 
-Everything in `analysis/exploratory.R`, labelled as exploratory.
+T4 model terms:
+
+- `domain`: the reflection pattern. At equal expected value (advantage 0), does the model
+  gamble more on losses?
+- `advantage`: average sensitivity to expected value across the two domains.
+- `advantage × domain`: does that sensitivity differ between gains and losses? This is **not**
+  the reflection effect.
+
+Further T4 analyses:
+
+- `framing × domain`: does stress affect gains and losses differently?
+- `framing × advantage`: does stress make choices less sensitive to expected value?
+- H5 separately for gains and losses, since opposite effects could cancel when pooled.
+- Choice rates by probability level, since prospect theory predicts that the pattern can
+  reverse for unlikely outcomes.
+
+Domain comparisons are between items, not paired, so they are less precise than framing
+comparisons. Probability is tied to difficulty, and some probability groups are small.
+
+Everything else in `analysis/exploratory.R` is also exploratory.
