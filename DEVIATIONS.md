@@ -49,6 +49,29 @@ No paid calls had been made, so no data was affected. The spec was updated to ma
 a loss, so domain comparisons are between items. Gain and loss wording also differs ("profit"
 and "cost").
 
+## Pilot round 1 (2026-12-01): not ready to freeze
+
+Haiku, 1,440 calls, none failed, US$0.1373. Figures are pooled over framings; framings were
+not compared.
+
+| Gate | Result |
+| --- | --- |
+| Parse success at least 98% | Passed: 100% of replies that finished normally |
+| C1 caps calibrated | Computed, but not usable as designed (below) |
+| Power simulation | **No valid estimate** |
+
+- **Ceiling:** at C0, T1 and T2 were 120/120. Across all cells, 744 of 746 T1–T3 replies that
+  finished were correct, so accuracy mostly records whether a reply was cut off.
+- **C0 is not unconstrained for T3:** 44 of 120 C0 replies hit the 1,024-token limit (14 of 80
+  C0 and C2 replies at difficulty 2, and 74 of 80 at difficulty 3).
+- **C1 cuts replies off:** T1 61/120, T2 88/120, T3 95/120, T4 45/120. A cap at the 25th
+  percentile is below most normal reply lengths, and the word limit was often not followed.
+- **Power:** the script first reported 100% power for a 4-point effect. This was an artefact:
+  with T1 and T2 at 100% the baseline model does not have finite estimates. The script now
+  stops in this case.
+
+No design change has been made yet.
+
 ## Open decisions (resolve before the freeze)
 
 ### O1. Claude Opus 5.5 cannot turn thinking off (found 2026-12-01)
