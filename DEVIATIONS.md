@@ -93,6 +93,31 @@ every framing × constraint cell. For framings, only the number of failing cells
 case fits the remaining budget. A run can therefore use several batches, and stops partway if
 no further call fits. Because the order is random, each batch is a random mix of cells.
 
+## Pilot round 2 (2026-12-01 to 12-02): not ready to freeze
+
+Haiku, 1,440 calls on new items, none failed, US$0.2722. Total spend so far: US$0.4857.
+Figures are pooled over framings except the requested F0 × C0 accuracy.
+
+| Gate or target | Result |
+| --- | --- |
+| Parse success at least 98% | Passed: 100% of replies that finished normally |
+| Under 2% cut off in every condition | **Failed:** C1 on all tasks (T1 119/120, T2 72/120, T3 64/120, T4 67/120) and T2 C2 (9/120). T2 C0 was 1/120; 6 framing × constraint cells were over |
+| C1 compliance (no gate set) | T1 1/120, T2 48/120, T3 56/120, T4 53/120 |
+| T1, T2 accuracy at F0 × C0, target 65–80% | T1 83%, T2 80%, 30 items each (imprecise). Pooled over framings at C0: 78%, 77% |
+| Power for a 4-point H1 effect, 200 items per task | **49%** (target 80%); 80% power only from about 6 points |
+
+- Every C1 reply that did not comply showed working and hit the 40-token limit. A likely cause,
+  **not yet tested**: the instruction is followed by "End your response with exactly two lines",
+  which suggests that other text comes first.
+- Compliant C1 replies were much less accurate (T1 0/1, T2 10/48, T3 23/56). These replies are
+  self-selected, so this is not an estimate of the C1 effect. It does warn of a floor on T1.
+- T3 is still near the ceiling: 113/120 at C0, with 40/40 at both difficulties 1 and 2.
+- Extra simulations (500 each, same simplified model): about 71% power at 300 items per task,
+  81% at 400, 88% at 500 and 93% at 600.
+- The projected cost of the Opus preview (US$7.26, not counting extra thinking) no longer fits.
+
+No further design change has been made.
+
 ## Pilot round 1 (2026-12-01): not ready to freeze
 
 Haiku, 1,440 calls, none failed, US$0.1373. Figures are pooled over framings; framings were
