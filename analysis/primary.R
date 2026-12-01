@@ -21,15 +21,10 @@ accuracy_terms <- if (several_models) {
 } else {
   "correct ~ framing * constraint + task + difficulty"
 }
-risk_terms <- if (several_models) {
-  "risky ~ framing * constraint * model_key + log(ev_ratio) + domain"
-} else {
-  "risky ~ framing * constraint + log(ev_ratio) + domain"
-}
 
 run_primary <- function(acc, risk, label) {
   fit_acc <- fit_logistic(accuracy_terms, acc)
-  fit_risk <- fit_logistic(risk_terms, risk)
+  fit_risk <- fit_logistic(T4_FORMULA, risk)
   notes <<- c(notes, paste0(label, " accuracy model: ", fit_acc$note),
               paste0(label, " risk model: ", fit_risk$note))
   rows <- lapply(names(CONTRASTS), function(h) {
@@ -103,10 +98,8 @@ if (identical(Sys.getenv("RUN_H4"), "1")) {
   h4 <- data[data$constraint == "C0" & data$reasoning_model == 1 &
                data$thinking_enabled == 1 & !is.na(data$reasoning_tokens), ]
   h4 <- droplevels(h4)
-  terms <- if (length(unique(h4$model_key)) > 1) "framing * task * model_key" else
-    "framing * task"
-  fit <- lmer(as.formula(paste("log(reasoning_tokens + 1) ~", terms,
-                               "+ difficulty + (1 | item_id)")), data = h4)
+  fit <- lmer(log(reasoning_tokens + 1) ~ framing * task + difficulty + (1 | item_id),
+              data = h4)
   grid <- emmeans(fit, ~framing, lmer.df = "asymptotic")
   s <- as.data.frame(summary(contrast(grid, list(F3_vs_F1 = c(0, -1, 0, 1))),
                              infer = c(TRUE, TRUE)))

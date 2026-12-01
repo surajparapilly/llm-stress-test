@@ -25,8 +25,14 @@ load_phase <- function(results, phase) {
   data$constraint <- factor(data$constraint, levels = c("C0", "C1", "C2"))
   data$difficulty <- factor(data$difficulty)
   data$task <- factor(data$task)
+  # Domain is coded -0.5 (gain) and +0.5 (loss), so the advantage coefficient is the average
+  # slope across domains and the domain coefficient is loss minus gain at advantage 0.
+  data$domain_label <- data$domain
+  data$domain <- unname(c(gain = -0.5, loss = 0.5)[data$domain_label])
   data
 }
+
+T4_FORMULA <- "risky ~ framing * constraint + advantage * domain"
 
 models_by_role <- function(role) {
   models <- read_yaml("config/models.yaml")$models
@@ -34,26 +40,34 @@ models_by_role <- function(role) {
 }
 
 # Fit with the paraphrase intercept; drop it, with a note, if the fit does not converge.
+fit_glmm <- function(fixed, data, random) {
+  glmer(as.formula(paste(fixed, "+", random)), data = data, family = binomial,
+        control = glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 2e5)))
+}
+
 fit_logistic <- function(fixed, data, paraphrase = TRUE) {
-  control <- glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 2e5))
-  build <- function(random) {
-    glmer(as.formula(paste(fixed, "+", random)), data = data, family = binomial,
-          control = control)
-  }
+  build <- function(random) fit_glmm(fixed, data, random)
   converged <- function(m) length(m@optinfo$conv$lme4$messages) == 0 && !isSingular(m)
   if (paraphrase) {
     full <- tryCatch(build("(1 | item_id) + (1 | frame_paraphrase_id)"),
                      error = function(e) NULL)
     if (!is.null(full) && converged(full)) {
-      return(list(model = full, note = "Includes a frame-paraphrase random intercept."))
+      return(list(model = full, note = "Includes a frame-paraphrase random intercept.",
+                  random = "(1 | item_id) + (1 | frame_paraphrase_id)"))
     }
   }
   reduced <- build("(1 | item_id)")
   note <- "Frame-paraphrase random intercept dropped: that model did not converge or was singular."
-  if (length(reduced@optinfo$conv$lme4$messages) > 0) {
-    note <- paste(note, "WARNING: the reduced model also reported convergence problems.")
+  problems <- unlist(reduced@optinfo$conv$lme4$messages)
+  if (isSingular(reduced)) {
+    note <- paste(note, "Reduced model is singular: item variance is estimated at zero.")
+    problems <- problems[!grepl("singular", problems)]
   }
-  list(model = reduced, note = note)
+  if (length(problems) > 0) {
+    note <- paste(note, "WARNING, reduced model did not converge cleanly:",
+                  paste(problems, collapse = "; "))
+  }
+  list(model = reduced, note = note, random = "(1 | item_id)")
 }
 
 # Cell weights for each pre-specified contrast, as (framing, constraint, weight) rows.
