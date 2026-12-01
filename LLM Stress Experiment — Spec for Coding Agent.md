@@ -245,7 +245,7 @@ llm-stress/
 
 **Engineering rules**
 
-- Python 3.11 with a lockfile (uv). R packages are pinned with renv. Include a Dockerfile.
+- Python 3.12 with a lockfile (uv). R packages are pinned with renv. Include a Dockerfile.
 - API keys come from environment variables only and are never committed or logged.
 - Every client returns the same normalised response object. Add a mock client so the full pipeline can be tested for free.
 - Track the cost of every call, and stop the run if it goes past `budget_usd` in the config.
