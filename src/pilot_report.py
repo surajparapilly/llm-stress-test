@@ -4,6 +4,7 @@ import argparse
 import statistics
 
 from common import CONSTRAINTS, FRAMINGS, TASKS, experiment_config, models_config
+from costs import logged_spend
 from runner import load_items, paths
 from score import score_phase
 
@@ -125,7 +126,10 @@ def main() -> None:
     if projections:
         for key, value in projections.items():
             print(f"projected {key} main run (expected, not worst case): ${value:.2f}")
-        total = spent + sum(projections.values())
+        # Include every logged call (earlier pilots and diagnostics), not only this pilot.
+        so_far = logged_spend(where.raw)
+        print(f"spent so far, all runs: ${so_far:.4f}")
+        total = so_far + sum(projections.values())
         print(f"projected total: ${total:.2f} against a ${config['budget']['budget_usd']:.2f} cap")
 
 
