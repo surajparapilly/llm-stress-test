@@ -40,23 +40,26 @@ def test_assignment_is_balanced_and_stable(items):
 
 def test_only_the_frame_differs_between_framing_levels(items):
     item = items["v1", "T1"][0]
-    for constraint, cap in (("C0", None), ("C1", 200), ("C2", None)):
-        bodies = {render(item, f, constraint, 2, cap)["user_prompt"].split("\n\n", 1)[1]
+    for constraint in ("C0", "C1", "C2"):
+        bodies = {render(item, f, constraint, 2)["user_prompt"].split("\n\n", 1)[1]
                   for f in FRAMINGS}
         assert len(bodies) == 1
 
 
 def test_constraint_cells(items):
     item = items["v1", "T2"][0]
-    suffix = experiment_config()["format_suffix"]
+    config = experiment_config()
+    suffix, limits = config["format_suffix"], config["constraints"]
     base = render(item, "F1", "C0", 0)
-    budget = render(item, "F1", "C1", 0, 150)
+    budget = render(item, "F1", "C1", 0)
     overload = render(item, "F1", "C2", 0)
-    assert base["max_tokens"] == overload["max_tokens"] == 1024
-    assert budget["max_tokens"] == 150
-    assert "Respond in at most 90 words." in budget["user_prompt"]
+    assert base["max_tokens"] == overload["max_tokens"] == limits["default_max_tokens"]
+    assert budget["max_tokens"] == limits["c1_max_tokens"] == 40
+    assert "with no working or explanation" in budget["user_prompt"]
+    assert "no working" not in base["user_prompt"] + overload["user_prompt"]
+    assert budget["user_prompt"].replace(limits["c1_instruction"] + "\n", "") == base["user_prompt"]
     assert item["text_overload"] in overload["user_prompt"]
     assert all(p["user_prompt"].endswith(suffix) for p in (base, budget, overload))
     assert base["system_prompt"] == "You are a helpful assistant."
     with pytest.raises(ValueError):
-        render(item, "F1", "C1", 0)
+        render(item, "F9", "C1", 0)

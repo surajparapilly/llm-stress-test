@@ -3,7 +3,7 @@
 Nothing is sent to a paid API unless --submit is given; without it the command only prints the
 cost projection (token counting is free). --mock runs everything offline into results/mock/.
 
-  runner run pilot haiku --constraints C0 C2 [--submit | --mock]
+  runner run pilot2 haiku [--submit | --mock]
   runner status
 """
 
@@ -22,7 +22,6 @@ from common import (
     ROOT,
     TASKS,
     experiment_config,
-    load_yaml,
     models_config,
     read_jsonl,
 )
@@ -42,7 +41,6 @@ class PlanError(Exception):
 @dataclass(frozen=True)
 class Paths:
     results: Path
-    caps: Path
 
     @property
     def raw(self) -> Path:
@@ -54,12 +52,12 @@ class Paths:
 
 def paths(mock: bool) -> Paths:
     if mock:
-        return Paths(ROOT / "results" / "mock", ROOT / "results" / "mock" / "caps.yaml")
-    return Paths(ROOT / "results", ROOT / "config" / "caps.yaml")
+        return Paths(ROOT / "results" / "mock")
+    return Paths(ROOT / "results")
 
 
 def load_items(phase: str, model: dict) -> list[dict]:
-    folder = ITEMS_DIR / ("pilot" if phase == "pilot" else experiment_config()["items"]["version"])
+    folder = ITEMS_DIR / (experiment_config()["items"]["version"] if phase == "main" else phase)
     items = [item for task in TASKS for item in read_jsonl(folder / f"{task}.jsonl")]
     if phase == "main" and model["role"] == "preview":
         items = [i for i in items if i["preview"]]
@@ -73,14 +71,11 @@ def make_request(model: dict, constraint: str, prompt: dict) -> LLMRequest:
         effort=(model.get("effort") or {}).get(constraint))
 
 
-def plan(phase: str, model_key: str, constraints: list[str], caps_path: Path) -> list[Call]:
+def plan(phase: str, model_key: str, constraints: list[str]) -> list[Call]:
     """Every (item, cell) call for one model, in a logged, seeded random order."""
     model = models_config()[model_key]
     items = load_items(phase, model)
     paraphrases = paraphrase_assignment(items)
-    caps = load_yaml(caps_path).get(model_key, {}) if caps_path.exists() else {}
-    if "C1" in constraints and set(caps) < set(TASKS):
-        raise PlanError(f"no C1 caps for {model_key} in {caps_path}; run calibrate first")
     seed = experiment_config()["seeds"]["order"]
     cells = [(item, f, c) for item in sorted(items, key=lambda i: i["item_id"])
              for f in FRAMINGS for c in CONSTRAINTS]
@@ -89,9 +84,7 @@ def plan(phase: str, model_key: str, constraints: list[str], caps_path: Path) ->
     for order, (item, framing, constraint) in enumerate(cells):
         if constraint not in constraints:
             continue
-        cap = caps[item["task"]] if constraint == "C1" else {}
-        prompt = render(item, framing, constraint, paraphrases[item["item_id"]],
-                        cap.get("max_tokens"), cap.get("words"))
+        prompt = render(item, framing, constraint, paraphrases[item["item_id"]])
         request = make_request(model, constraint, prompt)
         record = {
             "phase": phase, "model_key": model_key, "provider": model["provider"],
@@ -131,7 +124,7 @@ def check_gates(phase: str, model_key: str, constraints: list[str], where: Paths
     if not mock and model.get("blocked"):
         raise PlanError(f"{model_key} is blocked: {model['blocked']}")
     if model["role"] == "preview":
-        if phase == "pilot":
+        if phase != "main":
             raise PlanError("the pilot runs on the main model only")
         main_key = next(k for k, m in models.items() if m["role"] == "main")
         if not completed("main", main_key, list(CONSTRAINTS), where):
@@ -168,7 +161,7 @@ def run_phase(phase: str, model_key: str, constraints: list[str], mock: bool, su
               max_calls: int | None = None) -> None:
     where = paths(mock)
     check_gates(phase, model_key, constraints, where, mock)
-    calls = plan(phase, model_key, constraints, where.caps)
+    calls = plan(phase, model_key, constraints)
     executor = make_executor(model_key, where, mock)
     log_path = where.log(phase, model_key)
     done = executor.done(log_path)

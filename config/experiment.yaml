@@ -25,9 +25,11 @@ sweep:
   target_accuracy: [0.65, 0.80]  # F0 at C0
 
 constraints:
-  default_max_tokens: 1024   # C0 and C2; a bounded stand-in for "unconstrained"
-  c1_cap_percentile: 25
-  c1_words_per_token: 0.6    # N in "respond in at most N words" = floor(cap * this)
+  default_max_tokens: 3072   # C0 and C2; longest real reply before round 2 was 2,748 tokens
+  # C1: the model may give only the final answer lines. The cap is a safety net sized for them
+  # (the longest formatted version counted 28 tokens on Haiku).
+  c1_instruction: "Give only the two final answer lines, with no working or explanation."
+  c1_max_tokens: 40
 
 budget:
   budget_usd: 7.00
@@ -49,3 +51,4 @@ judge:
 
 gates:
   min_parse_success: 0.98
+  max_truncation: 0.02       # every condition must be strictly below this
