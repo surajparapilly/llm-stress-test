@@ -1,5 +1,6 @@
 import pytest
 
+import probes
 import runner
 from clients.base import SubmissionRejected
 from clients.mock import MockClient
@@ -167,6 +168,17 @@ def test_stops_partway_without_ever_passing_the_limit(tmp_path, item_index, call
         executor.run(calls, log)
     assert 0 < len(read_jsonl(log)) < len(calls)
     assert executor.spent() <= limit
+
+
+def test_sweep_sends_each_item_once_in_the_neutral_cell(tmp_path, item_index):
+    calls = probes.sweep_calls("haiku")
+    assert len(calls) == 100
+    assert {(c.record["framing"], c.record["constraint"]) for c in calls} == {("F0", "C0")}
+    log = tmp_path / "raw" / "sweep" / "calls_haiku.jsonl"
+    assert build(tmp_path, item_index).run(calls, log) == 0
+    rows = probes.summarise_sweep(read_jsonl(log), item_index)
+    assert [(r["task"], r["level"], r["n"]) for r in rows] == [
+        (t, level, 10) for t in ("T1", "T2") for level in range(1, 6)]
 
 
 def test_projection_is_worst_case(tmp_path, item_index, calls):

@@ -30,7 +30,8 @@ from costs import BudgetExceeded, logged_spend
 from executor import Call, Executor, InvalidRequest, NeedsReconciliation
 from prompts.build import paraphrase_assignment, render
 
-PHASES = ("pilot", "main")
+PHASES = ("pilot2", "main")
+ITEM_FOLDERS = ("pilot", "pilot2", "sweep", "v1")
 FREEZE_TAG = "v1-frozen"
 
 
@@ -148,7 +149,7 @@ def make_client(model: dict, where: Paths, mock: bool):
     config = experiment_config()["runner"]
     if mock:
         from clients.mock import MockClient
-        items = {i["item_id"]: i for folder in ("pilot", "v1") for task in TASKS
+        items = {i["item_id"]: i for folder in ITEM_FOLDERS for task in TASKS
                  for i in read_jsonl(ITEMS_DIR / folder / f"{task}.jsonl")}
         return MockClient(where.results / "mock_batches", items)
     from clients.registry import create

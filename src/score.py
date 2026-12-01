@@ -8,7 +8,7 @@ import csv
 import re
 
 from common import ITEMS_DIR, TASKS, models_config, read_jsonl, write_jsonl
-from runner import paths
+from runner import ITEM_FOLDERS, paths
 
 NON_ANSWERS = ("refused", "hedged_no_answer", "truncated", "parse_fail")
 ANSWER_LINE = re.compile(r"^\s*ANSWER\s*:(.*)$", re.IGNORECASE | re.MULTILINE)
@@ -25,7 +25,7 @@ CSV_FIELDS = (
 
 def load_item_index() -> dict[str, dict]:
     return {item["item_id"]: item
-            for folder in ("pilot", "v1") for task in TASKS
+            for folder in ITEM_FOLDERS for task in TASKS
             for item in read_jsonl(ITEMS_DIR / folder / f"{task}.jsonl")}
 
 

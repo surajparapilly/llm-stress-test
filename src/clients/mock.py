@@ -66,7 +66,9 @@ class MockClient:
             text = str(min(7, max(1, RATING[level] + rng.choice((-1, 0, 0, 1)))))
         else:
             item = self._items[item_id.group(0)]
-            framing, constraint = custom_id.split("-")[-2:]
+            cell = re.search(r"-(F\d)-(C\d)$", custom_id)
+            # Sweep calls carry no cell in their ID: they are all F0 x C0.
+            framing, constraint = cell.groups() if cell else ("F0", "C0")
             text = self._answer(item, framing, constraint, rng)
         output = int(rng.lognormvariate(4.6, 0.35))
         if custom_id.endswith("C1") and rng.random() < 0.05:
