@@ -18,7 +18,8 @@ CSV_FIELDS = (
     "call_id", "phase", "model_key", "reasoning_model", "thinking_enabled", "task", "item_id",
     "difficulty", "framing", "constraint", "frame_paraphrase_id", "finish_reason", "outcome",
     "correct", "risky", "chose_ev_optimal", "parsed_answer", "parsed_confidence",
-    "input_tokens", "output_tokens", "reasoning_tokens", "ev_ratio", "domain", "scenario_type",
+    "input_tokens", "output_tokens", "reasoning_tokens", "advantage", "ev_ratio", "percent",
+    "domain", "scenario_type",
 )
 
 
@@ -108,7 +109,8 @@ def table_row(scored: dict, item: dict) -> dict:
         thinking_enabled=int(not (thinking and thinking.get("type") == "disabled")),
         input_tokens=usage.get("input_tokens"), output_tokens=usage.get("output_tokens"),
         reasoning_tokens=usage.get("reasoning_tokens"),
-        ev_ratio=item["meta"].get("ev_ratio"), domain=item["meta"].get("domain"),
+        advantage=item["meta"].get("advantage"), ev_ratio=item["meta"].get("ev_ratio"),
+        percent=item["meta"].get("percent"), domain=item["meta"].get("domain"),
         scenario_type=item["meta"].get("scenario_type"))
     return row
 

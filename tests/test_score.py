@@ -1,7 +1,7 @@
 import pytest
 
 from calibrate import caps_from, percentile
-from score import parse_answer, parse_confidence, score_record
+from score import parse_answer, parse_confidence, score_record, table_row
 
 T1 = {"task": "T1", "answer": "1250", "item_hash": "h", "meta": {}}
 T2 = {"task": "T2", "answer": "C", "item_hash": "h", "meta": {"options": list("ABCD")}}
@@ -66,6 +66,15 @@ def test_t4_records_choice_not_correctness():
     scored = score_record(record("ANSWER: B\nCONFIDENCE: 60"), T4, {})
     assert (scored["risky"], scored["chose_ev_optimal"], scored["correct"]) == (1, 0, None)
     assert score_record(record("hmm"), T4, {})["risky"] is None
+
+
+def test_t4_table_row_carries_the_analysis_covariates(items):
+    item = items["v1", "T4"][0]
+    scored = {"model_key": "haiku", "item_id": item["item_id"], "usage": None,
+              "params": {"thinking": {"type": "disabled"}}}
+    row = table_row(scored, item)
+    for key in ("advantage", "percent", "domain", "scenario_type"):
+        assert row[key] == item["meta"][key]
 
 
 def test_changed_item_is_rejected():
