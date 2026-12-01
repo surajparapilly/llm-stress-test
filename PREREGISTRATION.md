@@ -35,6 +35,12 @@ singular. Each contrast is reported as an odds ratio with 95% CI and as a percen
 difference with an item-bootstrap CI, plus an equivalence test at ±3 points. Null results are
 reported as prominently as other results.
 
+## Constraint conditions
+
+C0: output limit 3,072 tokens, default effort. C1: "Give only the two final answer lines, with no
+working or explanation.", lowest effort, 40-token safety limit; compliance is reported. C2: ten
+distractor statements, limits as in C0.
+
 ## Data handling
 
 Non-answers (refused, hedged, truncated, unparseable) count as incorrect; a sensitivity
