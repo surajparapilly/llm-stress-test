@@ -14,9 +14,15 @@ items:
   version: v1
   main_per_task: 200
   pilot_per_task: 30
-  pilot_seed_start: 100000   # pilot items never overlap main items
+  pilot_seed_start: 200000   # round 2; pilot items never overlap main or earlier pilot items
   preview_per_task: 20
   distractors_per_item: 10
+
+sweep:
+  items_per_level: 10
+  seed_start: 300000
+  max_tokens: 8192           # generous, so the sweep shows true reply lengths
+  target_accuracy: [0.65, 0.80]  # F0 at C0
 
 constraints:
   default_max_tokens: 1024   # C0 and C2; a bounded stand-in for "unconstrained"
