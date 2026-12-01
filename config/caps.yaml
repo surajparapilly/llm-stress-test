@@ -1,0 +1,18 @@
+# Written by src/calibrate.py. Do not edit by hand.
+haiku:
+  T1:
+    max_tokens: 70
+    n_c0: 120
+    words: 42
+  T2:
+    max_tokens: 232
+    n_c0: 120
+    words: 139
+  T3:
+    max_tokens: 483
+    n_c0: 120
+    words: 289
+  T4:
+    max_tokens: 94
+    n_c0: 120
+    words: 56
