@@ -41,9 +41,16 @@ LEVELS = {
         "margin": (0.002, 0.008)},
     5: {"options": 15, "attributes": 20, "top_score": 100, "weight_step": 1,
         "margin": (0.001, 0.005)},
+    # Added after levels 1-5 left accuracy too high: the top two totals are nearly tied.
+    6: {"options": 15, "attributes": 20, "top_score": 100, "weight_step": 1,
+        "margin": (0.0001, 0.001)},
+    7: {"options": 20, "attributes": 20, "top_score": 100, "weight_step": 1,
+        "margin": (0.0001, 0.001)},
+    8: {"options": 26, "attributes": 20, "top_score": 100, "weight_step": 1,
+        "margin": (0.0001, 0.001)},
 }
 DIFFICULTY = {1: 2, 2: 3, 3: 4}  # item difficulty -> level
-LETTERS = "ABCDEFGHIJKLMNO"
+LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 
 def _weights(count: int, step: int, rng) -> list[int]:

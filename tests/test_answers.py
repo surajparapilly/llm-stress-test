@@ -43,7 +43,7 @@ def solve_t2(text: str) -> tuple[str, float]:
     weights = pairs(re.search(r"^Weights: (.+)\.$", text, re.M).group(1))
     assert sum(weights.values()) == 100
     totals = {}
-    for letter, body in re.findall(r"^Option ([A-O]) scores: (.+)\.$", text, re.M):
+    for letter, body in re.findall(r"^Option ([A-Z]) scores: (.+)\.$", text, re.M):
         scores = pairs(body)
         assert scores.keys() == weights.keys()
         totals[letter] = sum(weights[a] * scores[a] for a in weights)
@@ -134,7 +134,7 @@ def test_t1_answers(items, item_set, variant):
 
 
 # Smallest allowed relative margin for the winner, by sweep level (level 1 is round 1's rule).
-MIN_MARGIN = {1: 0.05, 2: 0.005, 3: 0.003, 4: 0.002, 5: 0.001}
+MIN_MARGIN = {1: 0.05, 2: 0.005, 3: 0.003, 4: 0.002, 5: 0.001, 6: 0.0001, 7: 0.0001, 8: 0.0001}
 
 
 @pytest.mark.parametrize("item_set", (*SETS, "sweep"))
