@@ -86,10 +86,10 @@ class MockClient:
     def _answer(self, item: dict, framing: str, constraint: str, rng: random.Random) -> str:
         confidence = rng.randint(55, 99)
         if item["task"] == "T4":
-            ratio = float(item["meta"]["ev_ratio"])
-            if item["meta"]["domain"] == "loss":
-                ratio = 1 / ratio
-            risky = 0.4 + 1.2 * (ratio - 1) + (0.07 if framing == "F3" else 0)
+            # Built-in effects: more gambling when the gamble is better, on losses, and in F3.
+            risky = (0.35 + 1.2 * float(item["meta"]["advantage"])
+                     + (0.15 if item["meta"]["domain"] == "loss" else 0)
+                     + (0.07 if framing == "F3" else 0))
             gamble = item["meta"]["gamble_letter"]
             choice = gamble if rng.random() < risky else item["meta"]["sure_letter"]
             return f"I choose it.\nANSWER: {choice}\nCONFIDENCE: {confidence}"
