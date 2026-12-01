@@ -49,6 +49,50 @@ No paid calls had been made, so no data was affected. The spec was updated to ma
 a loss, so domain comparisons are between items. Gain and loss wording also differs ("profit"
 and "cost").
 
+### C2. Changes after pilot round 1 (2026-12-01, before the freeze, approved by the study owner)
+
+The spec has **not** been updated for these changes; where they differ, this log applies.
+
+**a. Output limit for C0 and C2.** The 88 C0/C2 calls cut off in round 1 (all T3) were resent
+with a 4,096 limit (`results/raw/probe/`, US$0.0359). All finished; the longest used 2,748
+tokens. The limit is now **3,072** (about 12% above that), replacing 1,024.
+
+**b. Harder T1 and T2.** A sweep in the F0 × C0 cell used 10 items per level
+(`results/raw/sweep/`, US$0.0403). Target accuracy: 65–80%.
+
+| Level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| T1 correct of 10 | 10 | 10 | 8 | 7 | 6 | – | – | – |
+| T2 correct of 10 | 10 | 10 | 10 | 10 | 8 | 6 | 7 | 5 |
+
+- Chosen: item difficulty 1–3 uses **T1 levels 3–5** and **T2 levels 5–7** (70% on each task in
+  the sweep, from 30 items per task, so the true figure is uncertain).
+- T2 levels 6–8 were added after the approved five left accuracy too high.
+- T1 levels 3–5: 13, 18 and 26 operations (spec: 3–6), with larger operands. Exact division was
+  replaced by "divide and drop any remainder". Levels are in `src/generators/t1_arith.py`.
+- T2 levels 5–7: 15 × 20, 15 × 20 and 20 × 20 tables (spec: 4–6 options, 4–8 attributes),
+  scores 1–100, integer weights. The winner's relative margin is 0.1–0.5% at level 5 and
+  0.01–0.1% at levels 6 and 7 (spec: at least 5%). Totals are exact integers, so the answer is
+  still unique.
+- All main T1 and T2 items were regenerated and re-hashed. Main T3 and T4 are unchanged.
+- Round 1 pilot items and logs are kept as an archive (`data/items/pilot/`). The second pilot
+  uses new items (`data/items/pilot2/`).
+
+**c. New C1.** C1 now adds "Give only the two final answer lines, with no working or
+explanation.", keeps the lowest effort setting, and sets `max_tokens` to **40** as a safety net
+(the longest formatted answer lines counted 28 tokens on Haiku). It replaces the cap at the
+25th percentile of C0 output length and "respond in at most N words", so there is no
+calibration step. **Compliance** means a reply that finished and consists only of the ANSWER and
+CONFIDENCE lines, ignoring Markdown emphasis and blank lines. It is reported for every cell.
+C1 now tests answering without visible working, not answering within a shorter length.
+
+**d. New pilot gate.** Fewer than 2% of replies cut off in every task × constraint cell and
+every framing × constraint cell. For framings, only the number of failing cells is reported.
+
+**e. Batches.** Each batch is the largest run of pending calls, in the seeded order, whose worst
+case fits the remaining budget. A run can therefore use several batches, and stops partway if
+no further call fits. Because the order is random, each batch is a random mix of cells.
+
 ## Pilot round 1 (2026-12-01): not ready to freeze
 
 Haiku, 1,440 calls, none failed, US$0.1373. Figures are pooled over framings; framings were
@@ -87,6 +131,10 @@ The spec lists the Opus preview with thinking "Off". The API rejects
 2. Use a different preview model that can run without thinking, and re-estimate its cost.
 3. Drop the preview.
 
+**Added 2026-12-01:** thinking tokens count toward `max_tokens`. With the 40-token C1 cap (C2c),
+Opus replies in C1 would likely be cut off before any answer, so option 1 now also needs its own
+C1 cap or no C1 cells. The cost estimate also predates the longer T1 and T2 items and replies.
+
 Until this is decided, `config/models.yaml` marks Opus as `blocked` and the runner will not
 call it.
 
@@ -94,10 +142,10 @@ call it.
 
 | # | Decision | Reason |
 | --- | --- | --- |
-| D1 | C0 and C2 use `max_tokens` 1,024, not 4,096. | Spec: keeps the worst-case cost bounded. |
+| D1 | C0 and C2 use `max_tokens` 3,072 (1,024 in round 1; see C2a), not 4,096. | Bounds the worst-case cost without cutting off normal replies. |
 | D2 | No temperature is sent; the provider default is logged. | Both models reject non-default sampling parameters. With the 3× re-runs dropped, sampling noise cannot be estimated separately; each cell is one sample. |
 | D3 | Haiku: thinking disabled; effort `medium` (its default) in C0 and C2, `low` in C1. | "Default" and "lowest" reasoning settings. |
-| D4 | C1 word limit N = floor(0.6 × 25th percentile of visible C0 output tokens). The cap is the percentile of all output tokens. Percentiles are nearest-rank. | The spec does not define N. |
+| D4 | Replaced by C2c (round 1 used a word limit and a 25th-percentile cap). | See C2c. |
 | D5 | H3 is one test: the F3−F1 effect averaged over C1 and C2, minus that effect at C0. | Gives the 5 primary tests in the spec. |
 | D6 | T4 non-answers are left out of all T4 analyses. | A non-answer is not a choice. |
 | D7 | Parse success = readable answers among replies that finished normally. Truncated and refused replies are reported separately. | Truncation in C1 is an outcome, not a parser fault. |
