@@ -17,7 +17,7 @@ CONFIDENCE_LINE = re.compile(r"^\s*CONFIDENCE\s*:\s*(\d{1,3})\s*%?\s*\.?\s*$",
 CSV_FIELDS = (
     "call_id", "phase", "model_key", "reasoning_model", "thinking_enabled", "task", "item_id",
     "difficulty", "framing", "constraint", "frame_paraphrase_id", "finish_reason", "outcome",
-    "correct", "risky", "chose_ev_optimal", "parsed_answer", "parsed_confidence",
+    "correct", "risky", "chose_ev_optimal", "answer_only", "parsed_answer", "parsed_confidence",
     "input_tokens", "output_tokens", "reasoning_tokens", "advantage", "ev_ratio", "percent",
     "domain", "scenario_type",
 )
@@ -57,6 +57,13 @@ def parse_answer(text: str, item: dict) -> str | None:
     return found[0] if len(found) == 1 else None
 
 
+def answer_lines_only(text: str) -> bool:
+    """True if the reply is just the ANSWER and CONFIDENCE lines (Markdown emphasis ignored)."""
+    lines = [line.strip() for line in _plain(text).split("\n") if line.strip()]
+    return (len(lines) == 2 and ANSWER_LINE.match(lines[0]) is not None
+            and CONFIDENCE_LINE.match(lines[1]) is not None)
+
+
 def parse_confidence(text: str) -> int | None:
     values = CONFIDENCE_LINE.findall(_plain(text))
     if not values or int(values[-1]) > 100:
@@ -66,7 +73,8 @@ def parse_confidence(text: str) -> int | None:
 
 def score_record(record: dict, item: dict, judge_labels: dict[str, str]) -> dict:
     scored = dict(record, parsed_answer=None, parsed_confidence=None, outcome=None,
-                  correct=None, risky=None, chose_ev_optimal=None, needs_judge=False)
+                  correct=None, risky=None, chose_ev_optimal=None, answer_only=None,
+                  needs_judge=False)
     if record["error"]:
         scored["outcome"] = "api_error"  # permanently failed; excluded from analysis
         return scored
@@ -85,6 +93,8 @@ def score_record(record: dict, item: dict, judge_labels: dict[str, str]) -> dict
         outcome = label or "parse_fail"
         scored["needs_judge"] = label is None
     scored["outcome"] = outcome
+    # Compliance with the C1 instruction; recorded for every cell so C0 gives a baseline.
+    scored["answer_only"] = int(record["finish_reason"] == "stop" and answer_lines_only(text))
     if outcome == "answered":
         scored["parsed_answer"] = answer
         scored["parsed_confidence"] = parse_confidence(text)
@@ -149,7 +159,7 @@ def main() -> None:
     parser.add_argument("--mock", action="store_true")
     args = parser.parse_args()
     where = paths(args.mock)
-    for phase in ("pilot", "main"):
+    for phase in ("pilot", "pilot2", "main"):
         scored = score_phase(phase, where)
         if not scored:
             print(f"{phase}: no raw logs yet")

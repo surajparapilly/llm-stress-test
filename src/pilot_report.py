@@ -3,7 +3,7 @@
 import argparse
 import statistics
 
-from common import CONSTRAINTS, TASKS, experiment_config, models_config
+from common import CONSTRAINTS, FRAMINGS, TASKS, experiment_config, models_config
 from runner import load_items, paths
 from score import score_phase
 
@@ -17,6 +17,40 @@ def parse_success(scored: list[dict]) -> float:
     """
     finished = [s for s in scored if s["finish_reason"] == "stop"]
     return sum(s["outcome"] == "answered" for s in finished) / len(finished) if finished else 0.0
+
+
+def truncation_gate(scored: list[dict], limit: float) -> dict:
+    """Every condition must be strictly below ``limit``, both by task and by framing.
+
+    Only the number of failing framing cells is reported, so that framings are not compared
+    before the freeze.
+    """
+    def failing(key: str, values: tuple) -> list[tuple]:
+        out = []
+        for value in values:
+            for constraint in CONSTRAINTS:
+                rows = [s for s in scored if s[key] == value and s["constraint"] == constraint]
+                if rows:
+                    cut = sum(s["finish_reason"] == "length" for s in rows)
+                    if cut / len(rows) >= limit:
+                        out.append((value, constraint, cut, len(rows)))
+        return out
+
+    by_task = failing("task", TASKS)
+    by_framing = failing("framing", FRAMINGS)
+    return {"passed": not by_task and not by_framing, "failing_task_cells": by_task,
+            "failing_framing_cells": len(by_framing)}
+
+
+def compliance(scored: list[dict]) -> dict[str, tuple[int, int]]:
+    """C1 replies that are only the two final answer lines, per task."""
+    result = {}
+    for task in TASKS:
+        rows = [s for s in scored
+                if s["task"] == task and s["constraint"] == "C1" and not s.get("error")]
+        if rows:
+            result[task] = (sum(s["answer_only"] for s in rows), len(rows))
+    return result
 
 
 def reproject(scored: list[dict]) -> dict[str, float]:
@@ -47,7 +81,7 @@ def main() -> None:
     args = parser.parse_args()
     config = experiment_config()
     where = paths(args.mock)
-    scored = score_phase("pilot", where)
+    scored = score_phase("pilot2", where)
     if not scored:
         raise SystemExit("no pilot logs yet")
     success, needed = parse_success(scored), config["gates"]["min_parse_success"]
@@ -55,6 +89,23 @@ def main() -> None:
           f"{sum(s['outcome'] == 'api_error' for s in scored)}")
     print(f"parse success: {success:.2%} (gate {needed:.0%}) "
           f"{'PASS' if success >= needed else 'FAIL'}")
+    gate = truncation_gate(scored, config["gates"]["max_truncation"])
+    print(f"truncation under {config['gates']['max_truncation']:.0%} in every condition: "
+          f"{'PASS' if gate['passed'] else 'FAIL'}")
+    for task, constraint, cut, n in gate["failing_task_cells"]:
+        print(f"  over the limit: {task} {constraint} {cut}/{n}")
+    print(f"  framing x constraint cells over the limit: {gate['failing_framing_cells']}")
+    print("C1 compliance (reply is only the two answer lines):")
+    for task, (ok, n) in compliance(scored).items():
+        print(f"  {task}: {ok}/{n} = {ok / n:.1%}")
+    low, high = config["sweep"]["target_accuracy"]
+    for task in ("T1", "T2"):
+        rows = [s for s in scored
+                if s["task"] == task and s["framing"] == "F0" and s["constraint"] == "C0"]
+        if rows:
+            share = sum(s["correct"] for s in rows) / len(rows)
+            print(f"{task} neutral no-constraint accuracy: {share:.0%} "
+                  f"({len(rows)} items; target {low:.0%}-{high:.0%})")
     print("\ntask constraint     n  accuracy  truncated  refused  mean_output_tokens")
     for task in TASKS:
         for constraint in CONSTRAINTS:

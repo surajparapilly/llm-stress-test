@@ -15,8 +15,8 @@ def item_index(items):
 
 
 @pytest.fixture
-def calls(tmp_path):
-    return runner.plan("pilot", "haiku", ["C0"], tmp_path / "caps.yaml")[:40]
+def calls():
+    return runner.plan("pilot2", "haiku", ["C0"])[:40]
 
 
 def build(tmp_path, items, fail_rate=0.0, client=None, **budget):
@@ -27,18 +27,18 @@ def build(tmp_path, items, fail_rate=0.0, client=None, **budget):
     return Executor(client, tmp_path / "raw", config, echo=lambda *_: None)
 
 
-def test_plan_is_shuffled_deterministically(tmp_path):
-    first = runner.plan("pilot", "haiku", ["C0", "C2"], tmp_path / "caps.yaml")
-    second = runner.plan("pilot", "haiku", ["C0", "C2"], tmp_path / "caps.yaml")
+def test_plan_is_shuffled_deterministically():
+    first = runner.plan("pilot2", "haiku", ["C0", "C1", "C2"])
+    second = runner.plan("pilot2", "haiku", ["C0", "C1", "C2"])
     ids = [c.call_id for c in first]
     assert ids == [c.call_id for c in second]
-    assert len(ids) == len(set(ids)) == 120 * 4 * 2
+    assert len(ids) == len(set(ids)) == 120 * 12
     assert ids != sorted(ids)
     assert all(len(i) <= 64 for i in ids)
 
 
 def test_log_reads_do_not_grow_with_the_number_of_calls(tmp_path, item_index, monkeypatch):
-    many = runner.plan("pilot", "haiku", ["C0"], tmp_path / "caps.yaml")
+    many = runner.plan("pilot2", "haiku", ["C0"])
     reads = []
     for size in (10, 200):
         executor = build(tmp_path / str(size), item_index)
@@ -48,11 +48,6 @@ def test_log_reads_do_not_grow_with_the_number_of_calls(tmp_path, item_index, mo
         executor.run(many[:size], tmp_path / str(size) / "raw" / "pilot" / "calls_haiku.jsonl")
         reads.append(len(count))
     assert reads[0] == reads[1]
-
-
-def test_c1_requires_caps(tmp_path):
-    with pytest.raises(runner.PlanError):
-        runner.plan("pilot", "haiku", ["C1"], tmp_path / "caps.yaml")
 
 
 def test_logs_every_call_once_and_resume_adds_nothing(tmp_path, item_index, calls):
@@ -172,24 +167,25 @@ def test_stops_partway_without_ever_passing_the_limit(tmp_path, item_index, call
 
 def test_sweep_sends_each_item_once_in_the_neutral_cell(tmp_path, item_index):
     calls = probes.sweep_calls("haiku")
-    assert len(calls) == 100
+    assert len(calls) == 130
     assert {(c.record["framing"], c.record["constraint"]) for c in calls} == {("F0", "C0")}
     log = tmp_path / "raw" / "sweep" / "calls_haiku.jsonl"
     assert build(tmp_path, item_index).run(calls, log) == 0
     rows = probes.summarise_sweep(read_jsonl(log), item_index)
     assert [(r["task"], r["level"], r["n"]) for r in rows] == [
-        (t, level, 10) for t in ("T1", "T2") for level in range(1, 6)]
+        (t, level, 10) for t, top in (("T1", 5), ("T2", 8)) for level in range(1, top + 1)]
 
 
 def test_projection_is_worst_case(tmp_path, item_index, calls):
     executor = build(tmp_path, item_index)
     projected, counts = executor.project(calls)
-    expected = sum((n * 0.05 + 1024 * 0.25) / 1e6 for n in counts)
+    limit = experiment_config()["constraints"]["default_max_tokens"]
+    expected = sum((n * 0.05 + limit * 0.25) / 1e6 for n in counts)
     assert projected == pytest.approx(expected)
 
 
 def test_real_gates_block_unapproved_runs(tmp_path, monkeypatch):
-    where = runner.Paths(tmp_path, tmp_path / "caps.yaml")
+    where = runner.Paths(tmp_path)
     with pytest.raises(runner.PlanError, match="blocked"):
         runner.check_gates("main", "opus", ["C0"], where, mock=False)
     with pytest.raises(runner.PlanError, match="finish the haiku main run"):
@@ -197,4 +193,4 @@ def test_real_gates_block_unapproved_runs(tmp_path, monkeypatch):
     monkeypatch.setattr(runner, "frozen_tag_exists", lambda: False)
     with pytest.raises(runner.PlanError, match="v1-frozen"):
         runner.check_gates("main", "haiku", ["C0", "C1", "C2"], where, mock=False)
-    runner.check_gates("pilot", "haiku", ["C0", "C2"], where, mock=False)
+    runner.check_gates("pilot2", "haiku", ["C0", "C1", "C2"], where, mock=False)

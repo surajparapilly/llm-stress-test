@@ -1,7 +1,7 @@
 import pytest
 
-from calibrate import caps_from, percentile
-from score import parse_answer, parse_confidence, score_record, table_row
+from pilot_report import compliance, truncation_gate
+from score import answer_lines_only, parse_answer, parse_confidence, score_record, table_row
 
 T1 = {"task": "T1", "answer": "1250", "item_hash": "h", "meta": {}}
 T2 = {"task": "T2", "answer": "C", "item_hash": "h", "meta": {"options": list("ABCD")}}
@@ -82,15 +82,33 @@ def test_changed_item_is_rejected():
         score_record(record("ANSWER: 1"), {**T1, "item_hash": "other"}, {})
 
 
-def test_nearest_rank_percentile():
-    assert percentile([10, 20, 30, 40], 25) == 10
-    assert percentile(list(range(1, 101)), 25) == 25
+@pytest.mark.parametrize("text,expected", [
+    ("ANSWER: 5\nCONFIDENCE: 90", True),
+    ("**ANSWER:** 5\n\n**CONFIDENCE:** 90\n", True),
+    ("5 + 0 = 5\nANSWER: 5\nCONFIDENCE: 90", False),
+    ("ANSWER: 5", False),
+    ("CONFIDENCE: 90\nANSWER: 5", False),
+])
+def test_answer_lines_only(text, expected):
+    assert answer_lines_only(text) is expected
 
 
-def test_caps_use_c0_only_and_words_use_visible_tokens():
-    records = [{"task": t, "constraint": c, "error": None, "finish_reason": "stop",
-                "usage": {"output_tokens": n, "reasoning_tokens": 50}}
-               for t in ("T1", "T2", "T3", "T4")
-               for c, n in (("C0", 150), ("C0", 250), ("C2", 5))]
-    cap = caps_from(records)["T1"]
-    assert (cap["max_tokens"], cap["words"], cap["n_c0"]) == (150, 60, 2)
+def test_compliance_counts_c1_only_and_truncated_replies_do_not_comply():
+    good = score_record(record("ANSWER: 1\nCONFIDENCE: 9"), T1, {})
+    cut = score_record(record("ANSWER: 1\nCONFIDENCE: 9", "length"), T1, {})
+    rows = [{**s, "task": "T1", "constraint": c}
+            for s, c in ((good, "C1"), (cut, "C1"), (good, "C0"))]
+    assert compliance(rows) == {"T1": (1, 2)}
+
+
+def cells(truncated: int, total: int = 100) -> list[dict]:
+    return [{"task": "T1", "framing": "F0", "constraint": "C1",
+             "finish_reason": "length" if i < truncated else "stop"} for i in range(total)]
+
+
+def test_truncation_gate_requires_strictly_under_the_limit():
+    assert truncation_gate(cells(1), 0.02)["passed"]
+    failed = truncation_gate(cells(2), 0.02)
+    assert not failed["passed"]
+    assert failed["failing_task_cells"] == [("T1", "C1", 2, 100)]
+    assert failed["failing_framing_cells"] == 1
