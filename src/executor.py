@@ -14,7 +14,7 @@ from pathlib import Path
 
 from clients.base import BatchClient, LLMRequest, SubmissionRejected
 from common import append_jsonl, read_jsonl, write_jsonl
-from costs import BudgetExceeded, check_budget, committed_spend, cost_usd, open_batches
+from costs import check_budget, committed_spend, cost_usd, open_batches
 
 
 class NeedsReconciliation(Exception):
@@ -54,6 +54,7 @@ class Executor:
         self.echo = echo
         self.sleep = sleep
         self.run_id = new_id("run")
+        self._token_counts: dict[str, int] = {}
 
     # -- state -------------------------------------------------------------------------------
     def done(self, log_path: Path) -> set[str]:
@@ -72,10 +73,33 @@ class Executor:
     # -- projection --------------------------------------------------------------------------
     def project(self, calls: list[Call]) -> tuple[float, list[int]]:
         """Worst-case cost: counted input tokens plus max_tokens of output for every call."""
-        counts = self.client.count_tokens([c.request for c in calls])
+        missing = [c for c in calls if c.call_id not in self._token_counts]
+        if missing:
+            counts = self.client.count_tokens([c.request for c in missing])
+            self._token_counts.update(
+                (c.call_id, n) for c, n in zip(missing, counts, strict=True))
+        counts = [self._token_counts[c.call_id] for c in calls]
         total = sum(cost_usd(c.price, n, c.request.max_tokens)
                     for c, n in zip(calls, counts, strict=True))
         return total, counts
+
+    def headroom(self) -> float:
+        limit = min(self.budget["stop_at_usd"], self.budget["budget_usd"])
+        return limit - self.spent()
+
+    def next_batch(self, calls: list[Call]) -> list[Call]:
+        """The longest prefix of calls whose worst case fits the remaining budget.
+
+        Taking a prefix keeps the seeded random order, so every batch is a random mix of cells.
+        """
+        _, counts = self.project(calls)
+        room, total, size = self.headroom(), 0.0, 0
+        for call, count in zip(calls, counts, strict=True):
+            total += cost_usd(call.price, count, call.request.max_tokens)
+            if total > room:
+                break
+            size += 1
+        return calls[:size]
 
     # -- execution ---------------------------------------------------------------------------
     def collect_open(self) -> None:
@@ -90,7 +114,12 @@ class Executor:
             self._collect(batch["intent_id"], batch["batch_id"])
 
     def run(self, calls: list[Call], log_path: Path, max_calls: int | None = None) -> int:
-        """Run every call not yet logged. Returns the number of records now missing."""
+        """Run every call not yet logged. Returns the number of records now missing.
+
+        Calls are split into batches that each fit the remaining budget in the worst case.
+        Actual costs free up room for the next batch. BudgetExceeded is raised when not even
+        one more call fits.
+        """
         self.collect_open()
         submitted = 0
         while True:
@@ -101,21 +130,18 @@ class Executor:
             if not pending:
                 done = self.done(log_path)
                 return sum(c.call_id not in done for c in calls)
-            self._submit(pending, log_path)
-            submitted += len(pending)
+            batch = self.next_batch(pending)
+            if len(batch) < len(pending):
+                self.echo(f"budget split: sending {len(batch)} of {len(pending)} pending calls "
+                          f"(room for ${self.headroom():.4f} worst case)")
+            self._submit(batch or pending[:1], log_path)  # an empty batch raises below
+            submitted += len(batch)
             self.collect_open()
 
     def _submit(self, calls: list[Call], log_path: Path) -> None:
         projected, counts = self.project(calls)
         spent = self.spent()
-        try:
-            check_budget(spent, projected, self.budget)
-        except BudgetExceeded as error:
-            per_call = projected / len(calls)
-            room = int((self.budget["stop_at_usd"] - spent) / per_call)
-            raise BudgetExceeded(
-                f"{error}. About {max(room, 0)} of {len(calls)} calls would fit; "
-                "use --max-calls to submit fewer.") from None
+        check_budget(spent, projected, self.budget)  # the last line of defence
         intent = new_id("intent")
         pending_path = self.pending_dir / f"{intent}.jsonl"
         failures = self.failures()

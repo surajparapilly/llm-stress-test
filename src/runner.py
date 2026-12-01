@@ -177,16 +177,28 @@ def run_phase(phase: str, model_key: str, constraints: list[str], mock: bool, su
     print(f"{phase}/{model_key} {' '.join(constraints)}: {len(calls)} planned, "
           f"{len(pending)} to send now")
     if not (mock or submit):
-        projected, _ = executor.project(pending) if pending else (0.0, [])
-        spent = executor.spent()
-        limit = experiment_config()["budget"]["stop_at_usd"]
-        verdict = "would submit" if spent + projected <= limit else "would REFUSE"
-        print(f"committed ${spent:.4f} + worst case ${projected:.4f} = "
-              f"${spent + projected:.4f} (stop at ${limit:.2f}): {verdict}. "
-              "Add --submit to send; this was a free estimate.")
+        print(describe_estimate(executor, pending))
         return
     missing = executor.run(calls, log_path, max_calls)
     print(f"done; {missing} planned calls not yet logged")
+
+
+def describe_estimate(executor: Executor, pending: list[Call]) -> str:
+    projected, _ = executor.project(pending) if pending else (0.0, [])
+    spent = executor.spent()
+    limit = experiment_config()["budget"]["stop_at_usd"]
+    first = len(executor.next_batch(pending)) if pending else 0
+    if not pending:
+        verdict = "nothing to send"
+    elif first == len(pending):
+        verdict = "would send as one batch"
+    elif first:
+        verdict = (f"would split into several batches, the first with {first} calls; it stops "
+                   "partway if actual costs leave no room")
+    else:
+        verdict = "would REFUSE: not even one call fits"
+    return (f"committed ${spent:.4f} + worst case ${projected:.4f} = ${spent + projected:.4f} "
+            f"(stop at ${limit:.2f}): {verdict}. Add --submit to send; this was a free estimate.")
 
 
 def status(mock: bool) -> None:

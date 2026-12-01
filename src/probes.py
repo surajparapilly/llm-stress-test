@@ -9,10 +9,10 @@ import argparse
 import statistics
 import sys
 
-from common import experiment_config, models_config, read_jsonl
+from common import models_config, read_jsonl
 from costs import BudgetExceeded
 from executor import Call, InvalidRequest, NeedsReconciliation
-from runner import PlanError, make_executor, make_request, paths
+from runner import PlanError, describe_estimate, make_executor, make_request, paths
 
 COPIED = ("task", "item_id", "item_hash", "difficulty", "framing", "constraint",
           "frame_paraphrase_id", "system_prompt", "user_prompt")
@@ -45,10 +45,7 @@ def rerun_truncated(where, model_key: str, max_tokens: int, mock: bool, submit: 
     if not (mock or submit):
         done = executor.done(log_path)
         pending = [c for c in calls if c.call_id not in done]
-        projected = executor.project(pending)[0] if pending else 0.0
-        print(f"committed ${executor.spent():.4f} + worst case ${projected:.4f} "
-              f"(stop at ${experiment_config()['budget']['stop_at_usd']:.2f}). "
-              "Add --submit to send; this was a free estimate.")
+        print(describe_estimate(executor, pending))
         return
     executor.run(calls, log_path)
     records = read_jsonl(log_path)

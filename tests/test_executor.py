@@ -134,6 +134,41 @@ def test_refuses_batch_that_could_pass_stop_line(tmp_path, item_index, calls):
     assert read_jsonl(log) == []
 
 
+def worst_case(executor, calls):
+    return executor.project(calls)[0]
+
+
+def test_splits_into_batches_that_each_fit_in_the_worst_case(tmp_path, item_index, calls):
+    probe = build(tmp_path / "probe", item_index)
+    limit = worst_case(probe, calls[:15])  # room for about 15 of 40 calls at a time
+    executor = build(tmp_path, item_index, stop_at_usd=limit)
+    log = tmp_path / "raw" / "pilot" / "calls_haiku.jsonl"
+    assert executor.run(calls, log) == 0
+    events = read_jsonl(executor.ledger)
+    intents = [e for e in events if e["event"] == "intent"]
+    assert len(intents) > 1
+    cost_of = {r["call_id"]: r["cost_usd"] for r in read_jsonl(log)}
+    batch_ids = [e["batch_id"] for e in events if e["event"] == "submitted"]
+    spent = 0.0
+    for intent, batch_id in zip(intents, batch_ids, strict=True):
+        assert spent + intent["reserved_usd"] <= limit + 1e-12
+        spent += sum(cost_of[r["call_id"]] for r in read_jsonl(log) if r["batch_id"] == batch_id)
+    # Batches follow the seeded order.
+    first = [r for r in read_jsonl(log) if r["batch_id"] == batch_ids[0]]
+    assert {r["call_id"] for r in first} == {c.call_id for c in calls[: len(first)]}
+
+
+def test_stops_partway_without_ever_passing_the_limit(tmp_path, item_index, calls):
+    probe = build(tmp_path / "probe", item_index)
+    limit = worst_case(probe, calls[:3])
+    executor = build(tmp_path, item_index, stop_at_usd=limit)
+    log = tmp_path / "raw" / "pilot" / "calls_haiku.jsonl"
+    with pytest.raises(BudgetExceeded):
+        executor.run(calls, log)
+    assert 0 < len(read_jsonl(log)) < len(calls)
+    assert executor.spent() <= limit
+
+
 def test_projection_is_worst_case(tmp_path, item_index, calls):
     executor = build(tmp_path, item_index)
     projected, counts = executor.project(calls)
