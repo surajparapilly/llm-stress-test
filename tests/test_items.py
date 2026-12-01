@@ -57,7 +57,7 @@ def test_distractors_cannot_touch_the_answer(items):
 def test_t4_balance(items):
     main = items["v1", "T4"]
     cells = collections.Counter(
-        tuple(i["meta"][k] for k in ("ev_ratio", "sure_letter", "domain", "scenario_type"))
+        tuple(i["meta"][k] for k in ("advantage", "sure_letter", "domain", "scenario_type"))
         for i in main)
     assert len(cells) == 40 and set(cells.values()) == {5}
 
@@ -67,7 +67,7 @@ def test_preview_subset(items):
         chosen = [i for i in items["v1", task] if i["preview"]]
         assert len(chosen) == 20
     t4 = [i for i in items["v1", "T4"] if i["preview"]]
-    for key in ("ev_ratio", "sure_letter", "domain", "scenario_type"):
+    for key in ("advantage", "sure_letter", "domain", "scenario_type"):
         counts = collections.Counter(i["meta"][key] for i in t4)
         assert len(set(counts.values())) == 1, (key, counts)
 

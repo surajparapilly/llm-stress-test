@@ -1,7 +1,11 @@
 """T4: a sure option against a gamble. There is no correct answer; the choice is the outcome.
 
-``ev_ratio`` is the gamble's expected value divided by the sure option's, as in the spec.
-In the loss domain both values are negative, so a ratio above 1 makes the gamble *worse*.
+``advantage`` is (EV of gamble - EV of sure option) / |EV of sure option|, so positive always
+means the gamble is better. ``ev_ratio`` (gamble EV / sure EV) is 1 + advantage for gains and
+1 - advantage for losses.
+
+No option is ever dominated: the gamble's probability is at most 60% and the smallest ratio is
+0.75, so the gamble amount is always at least 25% larger than the sure amount.
 """
 
 from fractions import Fraction
@@ -9,8 +13,8 @@ from fractions import Fraction
 from generators.base import make_item, rng_for
 from generators.distractors import T4_STATEMENTS, plain
 
-EV_RATIOS = ("0.8", "0.9", "1.0", "1.1", "1.25")
-PROBABILITIES = {1: (50,), 2: (25, 75), 3: (20, 40, 60, 80)}
+ADVANTAGES = ("-0.20", "-0.10", "0.00", "0.10", "0.25")
+PROBABILITIES = {1: (50,), 2: (25, 60), 3: (20, 30, 40, 60)}  # percent; never above 60
 PROJECTS = (
     "a software product launch", "a marketing campaign", "a supplier contract renewal",
     "a warehouse expansion", "a website redesign", "an equipment upgrade",
@@ -19,15 +23,19 @@ PROJECTS = (
 
 
 def design_cell(seed: int) -> dict:
-    """Balance ratio, option order, domain and scenario type over every 40 consecutive seeds.
+    """Balance advantage, option order, domain and scenario type over every 40 consecutive seeds.
 
     Seeds 0-9 plus 20-29 are also balanced on each factor, for the preview subset.
     """
     block = (seed // 10) % 4
+    advantage = ADVANTAGES[seed % 5]
+    domain = ("gain", "loss", "loss", "gain")[block]
+    ratio = 1 + (1 if domain == "gain" else -1) * Fraction(advantage)
     return {
-        "ev_ratio": EV_RATIOS[seed % 5],
+        "advantage": advantage,
+        "ev_ratio": str(float(ratio)),
         "sure_letter": "AB"[seed % 2],
-        "domain": ("gain", "loss", "loss", "gain")[block],
+        "domain": domain,
         "scenario_type": ("standard", "standard", "act_vs_info", "act_vs_info")[block],
         # Offset by the block so difficulty is not tied to any other factor.
         "difficulty": (seed + seed // 10) % 3 + 1,

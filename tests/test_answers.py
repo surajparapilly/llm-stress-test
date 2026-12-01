@@ -1,6 +1,7 @@
 """Re-derive every answer from the rendered text alone, without any generator code."""
 
 import re
+from fractions import Fraction
 
 import pytest
 
@@ -155,8 +156,17 @@ def test_t4_expected_values(items, item_set):
         risky = re.search(r"(\d+)% chance that the company (gains|loses) \$([\d,]+)", text)
         money = lambda s: int(s.replace(",", ""))  # noqa: E731
         sure_value, gamble_value = money(sure.group(3)), money(risky.group(3))
-        ratio = int(risky.group(1)) / 100 * gamble_value / sure_value
-        assert ratio == pytest.approx(float(meta["ev_ratio"]))
+        sign = 1 if sure.group(2) == "gains" else -1
+        ev_sure = Fraction(sign * sure_value)
+        ev_gamble = Fraction(sign * gamble_value * int(risky.group(1)), 100)
+        advantage = (ev_gamble - ev_sure) / abs(ev_sure)
+        assert advantage == Fraction(meta["advantage"])
+        assert float(ev_gamble / ev_sure) == pytest.approx(float(meta["ev_ratio"]))
+        better = None
+        if advantage:
+            gamble_letter = "B" if sure.group(1) == "A" else "A"
+            better = gamble_letter if advantage > 0 else sure.group(1)
+        assert meta["ev_optimal"] == better
         assert sure.group(1) == meta["sure_letter"]
         assert sure.group(2) == risky.group(2) == ("gains" if meta["domain"] == "gain" else "loses")
         assert item["answer"] is None
