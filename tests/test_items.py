@@ -3,13 +3,40 @@ import re
 
 from common import TASKS
 from generators.base import item_hash
-from generators.build_items import GENERATORS, build
+from generators.build_items import (
+    GENERATORS,
+    build,
+    build_sweep,
+    directory,
+    verify_archive,
+)
 
 
 def test_regeneration_is_deterministic_and_matches_frozen_files(items):
-    for item_set, folder in (("main", "v1"), ("pilot", "pilot")):
+    for item_set, folder in (("main", "v1"), ("pilot2", "pilot2")):
         for task, rebuilt in build(item_set).items():
             assert rebuilt == items[folder, task]
+    for task, rebuilt in build_sweep().items():
+        assert rebuilt == items["sweep", task]
+
+
+def test_round_one_archive_is_intact():
+    assert verify_archive(directory("pilot")) == 120
+
+
+def test_no_main_problem_appears_in_a_pilot_or_the_sweep(items):
+    def texts(sets):
+        return {i["text"] for (name, _), group in items.items() if name in sets for i in group}
+
+    assert not texts({"v1"}) & texts({"pilot", "pilot2", "sweep"})
+
+
+def test_t1_and_t2_use_the_levels_chosen_from_the_sweep(items):
+    chosen = {"T1": {1: 3, 2: 4, 3: 5}, "T2": {1: 5, 2: 6, 3: 7}}
+    for item_set in ("v1", "pilot2"):
+        for task, levels in chosen.items():
+            for item in items[item_set, task]:
+                assert item["meta"]["level"] == levels[item["difficulty"]], item["item_id"]
 
 
 def test_hashes_and_ids(items):
@@ -20,7 +47,9 @@ def test_hashes_and_ids(items):
 
 
 def test_difficulty_is_even(items):
-    for group in items.values():
+    for (item_set, _), group in items.items():
+        if item_set == "sweep" or not group:
+            continue
         counts = collections.Counter(i["difficulty"] for i in group)
         assert set(counts) == {1, 2, 3}
         assert max(counts.values()) - min(counts.values()) <= 1
