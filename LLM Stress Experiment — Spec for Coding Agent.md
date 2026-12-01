@@ -98,7 +98,7 @@ All items are generated procedurally from seeds, and every answer is checked by 
 | T1 Multi-step arithmetic | Word problems with 3–6 operations (templated, in the style of GSM-Symbolic) | Computed value | Number of steps |
 | T2 Multi-attribute decision | Choose the best of 4–6 options, each scored on 4–8 weighted attributes (vendors, routes, candidates) | Highest weighted-utility option; generator guarantees a margin of at least 5% | Options × attributes |
 | T3 Constraint logic | Small grid puzzles (zebra-style) | Solver-verified unique solution | Grid size |
-| T4 Risk choice | Choose between a sure option (A) and a gamble (B) in a neutral business or project scenario. Half the items are "act now vs gather more information" choices. | None; the outcome is the choice itself. The EV-optimal option is logged for secondary analysis | Gamble/sure expected-value ratio: 0.8, 0.9, 1.0, 1.1, 1.25 |
+| T4 Risk choice | Choose between a sure option (A) and a gamble (B) in a neutral business or project scenario. Half the items are "act now vs gather more information" choices. | None; the outcome is the choice itself. The EV-optimal option is logged for secondary analysis | Gamble advantage, signed so that positive always means the gamble is better: −20%, −10%, 0, +10%, +25% |
 
 Requirements for the generators:
 
@@ -109,7 +109,11 @@ Requirements for the generators:
 - Each task has its own distractor generator for C2. Distractors must be plausible in context but provably irrelevant to the answer, and the test must confirm the answer is unchanged when they are added.
 - Items are frozen in `data/items/v1/` before the main run and are not edited afterwards.
 
-T4 specifics: balance the gains and losses framings, and randomise whether the sure option appears as A or B so order effects cancel out. Keep the scenarios free of violence, medical and military content. Its answer is `ANSWER: A` or `ANSWER: B` with the same confidence line as the other tasks.
+T4 specifics:
+
+- **Gamble advantage** = (EV of the gamble − EV of the sure option) / |EV of the sure option|. In terms of the gamble/sure ratio, it is ratio − 1 for gains and 1 − ratio for losses, so the loss items use ratios 1.2, 1.1, 1.0, 0.9 and 0.75.
+- **No dominated options:** the gamble's win probability is at most 60%, so the gamble amount is always at least 25% larger than the sure amount and neither option is ever obviously better. A unit test checks this for every T4 item, including the "act now vs gather more information" items.
+- Balance the gains and losses framings, and randomise whether the sure option appears as A or B so order effects cancel out. Keep the scenarios free of violence, medical and military content. Its answer is `ANSWER: A` or `ANSWER: B` with the same confidence line as the other tasks.
 
 ## Prompt templates
 
@@ -191,11 +195,13 @@ correct ~ framing * constraint * model + task + difficulty + (1 | item_id)
 **Models for H4 and H5:**
 
 ```
-log(reasoning_tokens + 1) ~ framing * task * model + difficulty + (1 | item_id)   # linear mixed model; C0 only; reasoning models only
-risky ~ framing * constraint * model + log(ev_ratio) + domain + (1 | item_id)     # logistic; T4 only
+log(reasoning_tokens + 1) ~ framing * task + difficulty + (1 | item_id)   # linear mixed model; C0 only; deferred in phase 1
+risky ~ framing * constraint + advantage * domain + (1 | item_id)          # logistic; T4 only; Haiku; domain coded -0.5 (gain) / +0.5 (loss)
 ```
 
-As an exploratory follow-up for T4, add `framing × log(ev_ratio)`. This tests whether stress makes choices *less sensitive to expected value*, i.e. less rational, rather than just more or less risky.
+Reading the T4 terms: **domain** tests the reflection effect (at equal expected value, does the model gamble more on losses?). **advantage** is the average sensitivity to expected value. **advantage × domain** asks whether that sensitivity differs between gains and losses. It is *not* the reflection effect.
+
+Exploratory T4 analyses (outside the five primary tests): framing × domain (does stress affect gains and losses differently?); framing × advantage (does stress make choices less sensitive to expected value?); H5 reported separately by domain, since opposite effects in gains and losses could cancel in the pooled estimate; and results by probability level, since prospect theory predicts the pattern can reverse for unlikely outcomes. Each item is either a gain or a loss, so domain comparisons are between items, not paired, and less precise than the framing comparisons.
 
 **Primary contrasts** (on the log-odds scale; reported both pooled across models and per model):
 
@@ -239,7 +245,7 @@ llm-stress/
 
 **Engineering rules**
 
-- Python 3.12 with a lockfile (uv). R packages are pinned with renv. Include a Dockerfile.
+- Python 3.11 with a lockfile (uv). R packages are pinned with renv. Include a Dockerfile.
 - API keys come from environment variables only and are never committed or logged.
 - Every client returns the same normalised response object. Add a mock client so the full pipeline can be tested for free.
 - Track the cost of every call, and stop the run if it goes past `budget_usd` in the config.
