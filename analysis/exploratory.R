@@ -51,12 +51,56 @@ if (nrow(optimal) > 0) {
   save_table(aggregate(chose_ev_optimal ~ model_key + framing + constraint, optimal, mean),
              "ev_optimal")
 }
-main_risk <- risk[risk$model_key %in% models_by_role("main"), ]
-fit <- fit_logistic("risky ~ framing * log(ev_ratio) + constraint + domain", main_risk,
-                    paraphrase = FALSE)
-coefficients <- as.data.frame(summary(fit$model)$coefficients)
-coefficients$term <- rownames(coefficients)
-save_table(coefficients, "ev_sensitivity")
+main_risk <- droplevels(risk[risk$model_key %in% models_by_role("main"), ])
+seed <- bootstrap_seed()
+
+odds_ratios <- function(model) {
+  est <- as.data.frame(summary(model)$coefficients)
+  data.frame(term = rownames(est), log_odds = est$Estimate, std_error = est$`Std. Error`,
+             odds_ratio = exp(est$Estimate),
+             or_low = exp(est$Estimate - 1.96 * est$`Std. Error`),
+             or_high = exp(est$Estimate + 1.96 * est$`Std. Error`),
+             p_value_unadjusted = est$`Pr(>|z|)`)
+}
+
+# Terms of the T4 model: domain is the reflection effect (loss minus gain at advantage 0),
+# advantage is the average slope, and advantage:domain is the difference between slopes.
+base <- fit_logistic(T4_FORMULA, main_risk)
+save_table(odds_ratios(base$model), "t4_model_terms")
+
+# Add one interaction at a time, keeping the same random effects, with a likelihood-ratio test.
+notes <- paste("T4 base model:", base$note)
+for (extra in c("framing:domain", "framing:advantage")) {
+  name <- sub(":", "_by_", extra)
+  extended <- fit_glmm(paste(T4_FORMULA, "+", extra), main_risk, base$random)
+  save_table(odds_ratios(extended), paste0("t4_", name))
+  test <- anova(base$model, extended)
+  save_table(data.frame(added = extra, chisq = test$Chisq[2], df = test$Df[2],
+                        p_value_unadjusted = test$`Pr(>Chisq)`[2]),
+             paste0("t4_", name, "_lr_test"))
+  problems <- unlist(extended@optinfo$conv$lme4$messages)
+  problems <- problems[!grepl("singular", problems)]
+  if (isSingular(extended)) notes <- c(notes, paste(extra, "model: singular fit."))
+  if (length(problems) > 0) notes <- c(notes, paste("WARNING,", extra, "model:", problems))
+}
+
+# H5 separately by domain: opposite effects could cancel in the pooled estimate.
+by_domain <- lapply(c("gain", "loss"), function(domain) {
+  part <- droplevels(main_risk[main_risk$domain_label == domain, ])
+  fit <- fit_logistic("risky ~ framing * constraint + advantage", part)
+  notes <<- c(notes, paste0("H5 ", domain, "-only model: ", fit$note))
+  cbind(domain = domain, model_contrast(fit$model, CONTRASTS$H5),
+        raw_difference(item_contrast(part, "risky", CONTRASTS$H5), seed))
+})
+save_table(do.call(rbind, by_domain), "t4_h5_by_domain")
+writeLines(notes, file.path(args$out, "tables", "exploratory_t4_notes.txt"))
+
+# By probability level (descriptive): the reflection pattern may reverse for unlikely outcomes.
+cell_keys <- c("model_key", "percent", "domain_label", "framing", "constraint")
+by_probability <- aggregate(risk$risky, by = risk[, cell_keys], FUN = mean)
+names(by_probability)[ncol(by_probability)] <- "risky_rate"
+by_probability$n <- aggregate(risk$risky, by = risk[, cell_keys], FUN = length)$x
+save_table(by_probability, "t4_by_probability")
 
 # Manipulation check ratings, if that run has been done.
 for (path in Sys.glob(file.path(args$results, "scored", "manipulation_*.csv"))) {
