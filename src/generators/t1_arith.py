@@ -25,7 +25,7 @@ LEVELS = {
     4: {"operations": 18, "terms": (10_000, 99_999), "factors": (12, 97)},
     5: {"operations": 26, "terms": (10_000, 99_999), "factors": (103, 997)},
 }
-DIFFICULTY = {1: 2, 2: 3, 3: 4}  # item difficulty -> level
+DIFFICULTY = {1: 3, 2: 4, 3: 5}  # item difficulty -> level, chosen from the sweep
 CEILING = 1_000_000_000
 FLOOR = 100
 

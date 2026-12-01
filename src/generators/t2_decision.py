@@ -49,7 +49,7 @@ LEVELS = {
     8: {"options": 26, "attributes": 20, "top_score": 100, "weight_step": 1,
         "margin": (0.0001, 0.001)},
 }
-DIFFICULTY = {1: 2, 2: 3, 3: 4}  # item difficulty -> level
+DIFFICULTY = {1: 5, 2: 6, 3: 7}  # item difficulty -> level, chosen from the sweep
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 
