@@ -13,6 +13,16 @@ pilot <- pilot[pilot$task != "T4" & pilot$constraint == "C0" &
                  pilot$model_key %in% models_by_role("main"), ]
 pilot <- droplevels(pilot)
 
+# A task at 0% or 100% has no finite log-odds (complete separation). The fit is then
+# meaningless and the whole simulated effect lands on the other tasks, inflating power.
+rates <- tapply(pilot$correct, pilot$task, mean)
+if (any(rates %in% c(0, 1))) {
+  unlink(file.path(args$out, "tables", "power.csv"))
+  stop("power cannot be estimated: pilot C0 accuracy is 0% or 100% on ",
+       paste(names(rates)[rates %in% c(0, 1)], collapse = ", "),
+       ". Change task difficulty and rerun the pilot.")
+}
+
 baseline <- glmer(correct ~ task + difficulty + (1 | item_id), data = pilot,
                   family = binomial, control = glmerControl(optimizer = "bobyqa"))
 item_sd <- as.data.frame(VarCorr(baseline))$sdcor[1]
