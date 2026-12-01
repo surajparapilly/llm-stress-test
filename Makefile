@@ -11,7 +11,7 @@ IMAGE ?= llm-stress
 RSCRIPT ?= docker run --rm -e RUN_H4 -v "$(CURDIR)":/work -w /work $(IMAGE) Rscript
 RESULTS ?= results
 
-.PHONY: all image items test lint dryrun pilot pilot-c1 pilot-report manipulation \
+.PHONY: all image items test lint dryrun pilot pilot-report manipulation \
         power run preview-c0 preview-rest judge-pilot judge-main score analyze status
 
 all: items score analyze
@@ -38,31 +38,24 @@ analyze:
 # Whole pipeline on the mock client: free, offline, written to results/mock/.
 dryrun:
 	rm -rf results/mock
-	$(PY) runner --mock run pilot haiku --constraints C0 C2
-	$(PY) calibrate haiku --mock
-	$(PY) runner --mock run pilot haiku --constraints C1
-	$(PY) judge pilot --mock
+	$(PY) runner --mock run pilot2 haiku
+	$(PY) judge pilot2 --mock
 	$(PY) pilot_report --mock
 	$(PY) runner --mock run main haiku
 	$(PY) manipulation haiku --mock
 	$(PY) runner --mock run main opus --constraints C0
-	$(PY) calibrate opus --mock
 	$(PY) runner --mock run main opus --constraints C1 C2
 	$(PY) judge main --mock
 	$(PY) score --mock
 	$(MAKE) analyze RESULTS=results/mock
 
 # --- Spending order from the spec -----------------------------------------------------
-# 1. Pilot: C0 and C2, calibrate the C1 caps from C0, then C1.
+# 1. Pilot (round 2): all 12 cells.
 pilot:
-	$(PAID) runner run pilot haiku --constraints C0 C2 $(SUBMIT)
-
-pilot-c1:
-	$(PY) calibrate haiku
-	$(PAID) runner run pilot haiku --constraints C1 $(SUBMIT)
+	$(PAID) runner run pilot2 haiku $(SUBMIT)
 
 judge-pilot:
-	$(PAID) judge pilot $(SUBMIT)
+	$(PAID) judge pilot2 $(SUBMIT)
 
 pilot-report:
 	$(PY) pilot_report
@@ -77,12 +70,11 @@ manipulation:
 run:
 	$(PAID) runner run main haiku $(SUBMIT)
 
-# 3. Preview model: C0 first, calibrate its caps, then the other cells.
+# 3. Preview model: C0 first, then the other cells.
 preview-c0:
 	$(PAID) runner run main opus --constraints C0 $(SUBMIT)
 
 preview-rest:
-	$(PY) calibrate opus
 	$(PAID) runner run main opus --constraints C1 C2 $(SUBMIT)
 
 judge-main:

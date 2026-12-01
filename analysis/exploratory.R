@@ -19,6 +19,10 @@ rates <- as.data.frame(prop.table(
 names(rates) <- c("model_key", "framing", "constraint", "outcome", "share")
 save_table(rates, "outcomes")
 
+# C1 compliance: replies that are only the two answer lines (other cells give a baseline).
+save_table(aggregate(answer_only ~ model_key + task + framing + constraint, data, mean),
+           "answer_only_compliance")
+
 # Calibration from stated confidence (T1-T3, answered calls with a confidence).
 calibrated <- data[data$task != "T4" & !is.na(data$parsed_confidence), ]
 calibrated$p <- calibrated$parsed_confidence / 100

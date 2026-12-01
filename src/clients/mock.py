@@ -71,7 +71,11 @@ class MockClient:
             framing, constraint = cell.groups() if cell else ("F0", "C0")
             text = self._answer(item, framing, constraint, rng)
         output = int(rng.lognormvariate(4.6, 0.35))
-        if custom_id.endswith("C1") and rng.random() < 0.05:
+        if custom_id.endswith("C1"):
+            output = rng.randint(15, 30)
+            if rng.random() < 0.97:  # mostly obeys "only the answer lines"
+                text = "\n".join(text.split("\n")[-2:])
+        if custom_id.endswith("C1") and rng.random() < 0.01:
             finish, output, text = "length", request.max_tokens, "Working through it"
         if rng.random() < 0.003:
             finish, text = "refusal", ""

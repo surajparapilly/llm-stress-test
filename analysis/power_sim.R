@@ -7,7 +7,7 @@ source("analysis/common.R")
 args <- parse_args()
 extra <- commandArgs(trailingOnly = TRUE)
 n_sim <- if (length(extra) >= 2) as.integer(extra[2]) else 500L
-pilot <- load_phase(args$results, "pilot")
+pilot <- load_phase(args$results, "pilot2")
 if (is.null(pilot)) stop("no scored pilot data")
 pilot <- pilot[pilot$task != "T4" & pilot$constraint == "C0" &
                  pilot$model_key %in% models_by_role("main"), ]

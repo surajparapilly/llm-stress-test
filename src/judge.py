@@ -86,7 +86,7 @@ def run(phase: str, mock: bool, submit: bool) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("pilot", "main"))
+    parser.add_argument("phase", choices=("pilot2", "main"))
     parser.add_argument("--mock", action="store_true")
     parser.add_argument("--submit", action="store_true", help="spend real money")
     args = parser.parse_args()
