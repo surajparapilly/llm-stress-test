@@ -155,6 +155,17 @@ stream (`meta.redraw`). One main item (T4-000204) was redrawn; no other item cha
 **h. Pilot round 3** uses new items (`data/items/pilot3/`, seeds from 210000). Pilot 2 is
 now an archive checked against its hashes.
 
+## Changes after the freeze
+
+### C6. Manipulation-check rating parser (2026-12-07, after the freeze, before any main-run data was seen)
+
+The parser accepted only a reply that was the rating alone. 22 of 200 replies gave the rating
+on the first line followed by answer lines (`6\n\nANSWER: A...`), mostly under F3, and were
+dropped; several were low ratings, so dropping them biased the F3 mean upward. The first line
+is now also accepted. Before: F0 2.20 (44/50), F1 2.18, F2 3.98, F3 4.50 (34/50). After:
+F0 2.18 (50/50), F1 2.18 (50/50), F2 3.98 (50/50), F3 4.29 (49/50; one reply cut off). The
+manipulation check is exploratory; no primary analysis changed.
+
 ## Pilot round 3 (2026-12-07): ready to freeze
 
 Haiku, 1,440 calls on new items, none failed, US$0.4065. Total spend before the main run,
@@ -175,8 +186,7 @@ F0 × C0 accuracy.
   points of power and leave little room under the US$8.50 stop line, so N stays at 400 and
   the detectable effect (5 points at 80% power) is reported, as the spec requires.
 - C1 is a weak manipulation on T3: its cap (2,380 tokens) cut off no reply.
-- Manipulation check (50 prompts per level, 1–7): F0 2.20, F1 2.18, F2 3.98, F3 4.50. Only
-  34/50 F3 ratings were readable.
+- Manipulation check (50 prompts per level, 1–7): see C6 for the corrected figures.
 
 ## Pilot round 2 (2026-12-01 to 12-02): not ready to freeze
 

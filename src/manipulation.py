@@ -59,7 +59,10 @@ def manipulation_calls(model_key: str) -> list[Call]:
 
 
 def parse_rating(text: str | None) -> int | None:
-    match = re.fullmatch(r"\W*([1-7])\W*", text or "")
+    """A reply that is only the rating, or (DEVIATIONS.md C6) whose first line is only the
+    rating, followed by other text such as answer lines."""
+    lines = (text or "").strip().split("\n")
+    match = re.fullmatch(r"\W*([1-7])\W*", lines[0])
     return int(match.group(1)) if match else None
 
 
