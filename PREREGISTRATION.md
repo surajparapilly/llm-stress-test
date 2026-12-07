@@ -37,20 +37,24 @@ reported as prominently as other results.
 
 ## Constraint conditions
 
-C0: output limit 3,072 tokens, default effort. C1: "Give only the two final answer lines, with no
-working or explanation.", lowest effort, 40-token safety limit; compliance is reported. C2: ten
-distractor statements, limits as in C0.
+C0: output limit 4,096 tokens, default effort. C1: "Keep your working brief: use at most N words
+before the two final lines.", lowest effort, and a hard output cap of twice the 25th percentile
+of pilot C0 output length for that task (N = 0.3 × that percentile; values in
+`config/experiment.yaml`). The model largely ignores the word limit in piloting, so C1 acts
+mainly through the cap: cut-off replies count as incorrect, and the sensitivity analysis shows
+the result without them. C2: ten distractor statements, limits as in C0.
 
 ## Data handling
 
 Non-answers (refused, hedged, truncated, unparseable) count as incorrect; a sensitivity
 analysis drops them. Permanently failed API calls are excluded. Pilot data is never pooled
-with main-run data. The Opus preview is descriptive: estimates and intervals, no tests.
+with main-run data. Phase 1 runs Claude Haiku 5.5 only; the Opus preview was dropped
+(`DEVIATIONS.md` C4).
 
 ## Sample
 
-200 items per task × 12 cells. Power for a 4-point H1 effect: **to be filled in from the
-pilot simulation**. If it is below 80%, the detectable effect size is reported; the budget cap
+400 items per task × 12 cells (19,200 calls). Power for a 4-point H1 effect: **to be filled in
+from the round 3 pilot simulation**. If it is below 80%, the detectable effect size is reported; the budget cap
 takes priority over sample size.
 
 ## Exploratory (outside the five primary tests)
