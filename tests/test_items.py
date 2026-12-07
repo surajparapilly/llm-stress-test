@@ -1,7 +1,7 @@
 import collections
 import re
 
-from common import TASKS
+from common import TASKS, experiment_config
 from generators.base import item_hash
 from generators.build_items import (
     GENERATORS,
@@ -38,6 +38,19 @@ def test_t1_and_t2_use_the_levels_chosen_from_the_sweep(items):
         for task, levels in chosen.items():
             for item in items[item_set, task]:
                 assert item["meta"]["level"] == levels[item["difficulty"]], item["item_id"]
+
+
+def test_t3_uses_the_levels_chosen_from_the_sweep(items):
+    shapes = {1: 5, 2: 6, 3: 6}  # houses at levels 3, 5 and 6
+    for item_set in ("v1", "pilot3"):
+        for item in items[item_set, "T3"]:
+            assert item["meta"]["n_houses"] == shapes[item["difficulty"]], item["item_id"]
+
+
+def test_c1_words_and_caps_follow_the_rule():
+    for budget in experiment_config()["constraints"]["c1"].values():
+        assert budget["words"] == round(0.3 * budget["q25"] / 10) * 10
+        assert budget["max_tokens"] == 2 * budget["q25"]
 
 
 def test_hashes_and_ids(items):
@@ -89,7 +102,8 @@ def test_t4_balance(items):
     cells = collections.Counter(
         tuple(i["meta"][k] for k in ("advantage", "sure_letter", "domain", "scenario_type"))
         for i in main)
-    assert len(cells) == 40 and set(cells.values()) == {5}
+    per_cell = experiment_config()["items"]["main_per_task"] // 40
+    assert len(cells) == 40 and set(cells.values()) == {per_cell}
 
 
 def test_preview_subset(items):

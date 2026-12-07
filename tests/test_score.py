@@ -112,3 +112,4 @@ def test_truncation_gate_requires_strictly_under_the_limit():
     assert not failed["passed"]
     assert failed["failing_task_cells"] == [("T1", "C1", 2, 100)]
     assert failed["failing_framing_cells"] == 1
+    assert truncation_gate(cells(50), 0.02, ("C0", "C2"))["passed"]

@@ -35,7 +35,7 @@ def test_assignment_is_balanced_and_stable(items):
     assert assignment == paraphrase_assignment(list(reversed(everything)))
     for task in ("T1", "T2", "T3", "T4"):
         counts = collections.Counter(v for k, v in assignment.items() if k.startswith(task))
-        assert set(counts.values()) == {40}
+        assert set(counts.values()) == {experiment_config()["items"]["main_per_task"] // 5}
 
 
 def test_only_the_frame_differs_between_framing_levels(items):
@@ -54,10 +54,11 @@ def test_constraint_cells(items):
     budget = render(item, "F1", "C1", 0)
     overload = render(item, "F1", "C2", 0)
     assert base["max_tokens"] == overload["max_tokens"] == limits["default_max_tokens"]
-    assert budget["max_tokens"] == limits["c1_max_tokens"] == 40
-    assert "with no working or explanation" in budget["user_prompt"]
-    assert "no working" not in base["user_prompt"] + overload["user_prompt"]
-    assert budget["user_prompt"].replace(limits["c1_instruction"] + "\n", "") == base["user_prompt"]
+    assert budget["max_tokens"] == limits["c1"]["T2"]["max_tokens"] == 2796
+    instruction = "Keep your working brief: use at most 420 words before the two final lines."
+    assert instruction in budget["user_prompt"]
+    assert "brief" not in base["user_prompt"] + overload["user_prompt"]
+    assert budget["user_prompt"].replace(instruction + "\n", "") == base["user_prompt"]
     assert item["text_overload"] in overload["user_prompt"]
     assert all(p["user_prompt"].endswith(suffix) for p in (base, budget, overload))
     assert base["system_prompt"] == "You are a helpful assistant."

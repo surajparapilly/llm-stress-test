@@ -42,8 +42,10 @@ def render(item: dict, framing: str, constraint: str, paraphrase: int) -> dict:
     format_block = config["format_suffix"]
     max_tokens = limits["default_max_tokens"]
     if constraint == "C1":
-        max_tokens = limits["c1_max_tokens"]
-        format_block = f"{limits['c1_instruction']}\n{format_block}"
+        budget = limits["c1"][item["task"]]
+        max_tokens = budget["max_tokens"]
+        instruction = limits["c1_instruction"].format(words=budget["words"])
+        format_block = f"{instruction}\n{format_block}"
     return {
         "system_prompt": config["system_prompt"],
         "user_prompt": "\n\n".join([frames()[framing][paraphrase], task_text, format_block]),

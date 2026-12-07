@@ -29,7 +29,7 @@ LEVELS = {
     5: (6, 4, CLUE_WEIGHTS),
     6: (6, 4, RELATIONAL_WEIGHTS),
 }
-DIFFICULTY = {1: 1, 2: 2, 3: 3}  # item difficulty -> level
+DIFFICULTY = {1: 3, 2: 5, 3: 6}  # item difficulty -> level, chosen from the round 3 sweep
 SWEEP_LEVELS = (3, 4, 5, 6)  # levels 1 and 2 were at ceiling in pilot round 2
 
 

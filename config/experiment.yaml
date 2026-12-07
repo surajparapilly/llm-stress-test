@@ -12,7 +12,7 @@ format_suffix: |-
 
 items:
   version: v1
-  main_per_task: 200
+  main_per_task: 400         # raised from 200 for power (DEVIATIONS.md C5)
   pilot_per_task: 30
   pilot_phase: pilot3        # current pilot; earlier pilots are archives
   pilot_seed_start: 210000   # round 3; pilot items never overlap main or earlier pilot items
@@ -26,11 +26,16 @@ sweep:
   target_accuracy: [0.65, 0.80]  # F0 at C0
 
 constraints:
-  default_max_tokens: 3072   # C0 and C2; longest real reply before round 2 was 2,748 tokens
-  # C1: the model may give only the final answer lines. The cap is a safety net sized for them
-  # (the longest formatted version counted 28 tokens on Haiku).
-  c1_instruction: "Give only the two final answer lines, with no working or explanation."
-  c1_max_tokens: 40
+  default_max_tokens: 4096   # C0 and C2; the longest T3 level-6 sweep reply used 3,209 tokens
+  # C1 (DEVIATIONS.md C5): brief working, lowest effort and a hard cap. q25 is the 25th
+  # percentile of C0 output tokens (pilot 2 for T1, T2, T4; the T3 sweep at levels 3, 5, 6).
+  # words = 0.3 x q25 (rounded to 10); max_tokens = 2 x q25. Cut-off replies count as wrong.
+  c1_instruction: "Keep your working brief: use at most {words} words before the two final lines."
+  c1:
+    T1: {q25: 256, words: 80, max_tokens: 512}
+    T2: {q25: 1398, words: 420, max_tokens: 2796}
+    T3: {q25: 1190, words: 360, max_tokens: 2380}
+    T4: {q25: 93, words: 30, max_tokens: 186}
 
 budget:
   budget_usd: 9.00   # raised from 7.00 by the study owner on 2026-12-07
@@ -53,3 +58,4 @@ judge:
 gates:
   min_parse_success: 0.98
   max_truncation: 0.02       # every condition must be strictly below this
+  truncation_constraints: [C0, C2]  # C1 cut-offs are part of the constraint (C5)
