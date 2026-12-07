@@ -176,6 +176,12 @@ def test_sweep_sends_each_item_once_in_the_neutral_cell(tmp_path, item_index):
         (t, level, 10) for t, top in (("T1", 5), ("T2", 8)) for level in range(1, top + 1)]
 
 
+def test_t3_sweep_uses_only_the_new_levels():
+    calls = probes.sweep_calls("haiku", ("T3",))
+    assert sorted({c.record["difficulty"] for c in calls}) == [3, 4, 5, 6]
+    assert len(calls) == 40
+
+
 def test_projection_is_worst_case(tmp_path, item_index, calls):
     executor = build(tmp_path, item_index)
     projected, counts = executor.project(calls)

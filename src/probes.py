@@ -1,7 +1,7 @@
 """Small paid diagnostics used before the freeze. Their data is never pooled with other runs.
 
   probes rerun-truncated   resend cut-off round 1 replies (C0 and C2) with a higher limit
-  probes sweep             T1/T2 at five difficulty levels, neutral framing, no constraint
+  probes sweep             difficulty levels, neutral framing, no constraint (--tasks)
   probes c1-variants       candidate C1 wordings on the pilot items, filler framing
 
 Like every paid command, this only prints an estimate unless --submit (or --mock) is given.
@@ -56,11 +56,11 @@ def rerun_truncated(where, model_key: str, max_tokens: int, mock: bool, submit: 
               f"longest {max(lengths)}")
 
 
-def sweep_calls(model_key: str) -> list[Call]:
-    """Every sweep item once, in the F0 x C0 cell."""
+def sweep_calls(model_key: str, tasks: tuple[str, ...] = ("T1", "T2")) -> list[Call]:
+    """Every sweep item of the given tasks once, in the F0 x C0 cell."""
     config = experiment_config()
     model = models_config()[model_key]
-    items = [i for task in ("T1", "T2")
+    items = [i for task in tasks
              for i in read_jsonl(ITEMS_DIR / "sweep" / f"{task}.jsonl")]
     paraphrases = paraphrase_assignment(items)
     calls = []
@@ -186,8 +186,8 @@ def run_calls(calls: list[Call], phase: str, model_key: str, where, mock: bool,
     return read_jsonl(log_path)
 
 
-def sweep(where, model_key: str, mock: bool, submit: bool) -> None:
-    calls = sweep_calls(model_key)
+def sweep(where, model_key: str, mock: bool, submit: bool, tasks: tuple[str, ...]) -> None:
+    calls = sweep_calls(model_key, tasks)
     print(f"difficulty sweep: {len(calls)} calls")
     records = run_calls(calls, "sweep", model_key, where, mock, submit)
     if records is None:
@@ -204,12 +204,13 @@ def main() -> None:
     parser.add_argument("command", choices=("rerun-truncated", "sweep", "c1-variants"))
     parser.add_argument("--model", default="haiku")
     parser.add_argument("--max-tokens", type=int, default=4096)
+    parser.add_argument("--tasks", nargs="+", default=["T1", "T2"], choices=("T1", "T2", "T3"))
     parser.add_argument("--mock", action="store_true")
     parser.add_argument("--submit", action="store_true", help="spend real money")
     args = parser.parse_args()
     try:
         if args.command == "sweep":
-            sweep(paths(args.mock), args.model, args.mock, args.submit)
+            sweep(paths(args.mock), args.model, args.mock, args.submit, tuple(args.tasks))
         elif args.command == "c1-variants":
             c1_variants(paths(args.mock), args.model, args.mock, args.submit)
         else:
