@@ -93,6 +93,11 @@ every framing × constraint cell. For framings, only the number of failing cells
 case fits the remaining budget. A run can therefore use several batches, and stops partway if
 no further call fits. Because the order is random, each batch is a random mix of cells.
 
+### C3. Budget raised to US$9 (2026-12-07, before the freeze, set by the study owner)
+
+`budget_usd` is now 9.00 (was 7.00) and `stop_at_usd` 8.50 (was 6.50). Spent before the
+change: US$0.4857.
+
 ## Pilot round 2 (2026-12-01 to 12-02): not ready to freeze
 
 Haiku, 1,440 calls on new items, none failed, US$0.2722. Total spend so far: US$0.4857.

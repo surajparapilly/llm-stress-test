@@ -32,8 +32,8 @@ constraints:
   c1_max_tokens: 40
 
 budget:
-  budget_usd: 7.00
-  stop_at_usd: 6.50
+  budget_usd: 9.00   # raised from 7.00 by the study owner on 2026-12-07
+  stop_at_usd: 8.50
 
 runner:
   max_retries: 5

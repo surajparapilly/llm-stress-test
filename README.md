@@ -8,7 +8,7 @@ A within-item 4 × 3 experiment: four framings (neutral, length-matched filler, 
 high stress) crossed with three constraints (none, output budget, information overload), on
 four procedurally generated tasks (arithmetic, weighted decisions, logic grids, risk choices).
 Phase 1 runs Claude Haiku 5.5 on the full design, with a small descriptive Claude Opus 5.5
-preview, under a hard budget of US$7. The full design is in the spec document in this folder.
+preview, under a hard budget of US$9 (raised from US$7). The full design is in the spec document in this folder.
 
 **Status:** before the freeze. Pilot runs on Haiku are complete or in progress (see
 `DEVIATIONS.md`); the main run has not started and there are no study results.
@@ -48,7 +48,7 @@ Pre-freeze diagnostics: `python -m probes sweep` (T1/T2 difficulty) and
 ### Budget safety
 
 - Each batch is the largest run of pending calls whose committed spend plus worst case
-  (counted input tokens, `max_tokens` output) stays within `stop_at_usd` (US$6.50). Actual
+  (counted input tokens, `max_tokens` output) stays within `stop_at_usd` (US$8.50). Actual
   costs then free room for the next batch; the run stops when no further call fits.
 - Spend comes from the `usage` field of each response. Unfinished batches stay reserved at
   their worst case.
