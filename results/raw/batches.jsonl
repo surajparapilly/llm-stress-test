@@ -25,3 +25,6 @@
 {"event": "intent", "intent_id": "intent-20261207T135921-4b2f9a", "log_path": "pilot3/calls_haiku.jsonl", "n_calls": 1440, "reserved_usd": 1.2356618, "run_id": "run-20261207T135730-2ce6b8", "timestamp_utc": "2026-12-07T13:59:21.082+00:00"}
 {"batch_id": "msgbatch_01Cg2wGEQMgzU9HWSteFya8z", "event": "submitted", "intent_id": "intent-20261207T135921-4b2f9a", "timestamp_utc": "2026-12-07T13:59:22.342+00:00"}
 {"batch_id": "msgbatch_01Cg2wGEQMgzU9HWSteFya8z", "event": "collected", "intent_id": "intent-20261207T135921-4b2f9a", "timestamp_utc": "2026-12-07T14:03:27.939+00:00"}
+{"event": "intent", "intent_id": "intent-20261207T140348-84ed9f", "log_path": "judge/calls_judge.jsonl", "n_calls": 1, "reserved_usd": 0.00011415000000000001, "run_id": "run-20261207T140348-996978", "timestamp_utc": "2026-12-07T14:03:48.693+00:00"}
+{"batch_id": "msgbatch_015PjiH5NDz3QFFz6B226NLu", "event": "submitted", "intent_id": "intent-20261207T140348-84ed9f", "timestamp_utc": "2026-12-07T14:03:49.196+00:00"}
+{"batch_id": "msgbatch_015PjiH5NDz3QFFz6B226NLu", "event": "collected", "intent_id": "intent-20261207T140348-84ed9f", "timestamp_utc": "2026-12-07T14:05:21.921+00:00"}
