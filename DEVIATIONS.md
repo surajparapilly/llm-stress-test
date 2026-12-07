@@ -98,6 +98,13 @@ no further call fits. Because the order is random, each batch is a random mix of
 `budget_usd` is now 9.00 (was 7.00) and `stop_at_usd` 8.50 (was 6.50). Spent before the
 change: US$0.4857.
 
+### C4. Opus preview dropped (2026-12-07, before the freeze, decided by the study owner)
+
+Resolves O1. Phase 1 runs Claude Haiku 5.5 only. Claude Opus 5.5 cannot turn thinking off,
+and its projected cost (US$7.26 for 20 items per task, before thinking tokens) does not fit the
+budget. The preview code stays; `config/models.yaml` blocks the model. The exploratory
+model-size comparison is not possible in phase 1.
+
 ## Pilot round 2 (2026-12-01 to 12-02): not ready to freeze
 
 Haiku, 1,440 calls on new items, none failed, US$0.2722. Total spend so far: US$0.4857.
@@ -148,7 +155,7 @@ No design change has been made yet.
 
 ## Open decisions (resolve before the freeze)
 
-### O1. Claude Opus 5.5 cannot turn thinking off (found 2026-12-01)
+### O1. Claude Opus 5.5 cannot turn thinking off (found 2026-12-01; resolved by C4: dropped)
 
 The spec lists the Opus preview with thinking "Off". The API rejects
 `thinking: {type: "disabled"}` for `claude-opus-5-5` with a 400 at every effort level

@@ -22,5 +22,5 @@ models:
     price_per_mtok: {input: 2.00, output: 10.00}
     # The runner refuses to call a model while this key is present.
     blocked: >-
-      The spec says thinking is off, but Claude Opus 5.5 cannot turn thinking off.
-      Decide how to run the preview, record it in DEVIATIONS.md, then delete this key.
+      Dropped from phase 1 by the study owner on 2026-12-07 (open decision O1, DEVIATIONS.md
+      C4): it cannot turn thinking off, and the preview no longer fits the budget.
