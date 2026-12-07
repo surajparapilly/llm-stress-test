@@ -146,7 +146,7 @@ def test_t2_answers_and_margin(items, item_set, variant):
         assert margin >= MIN_MARGIN[item["meta"].get("level", 1)], item["item_id"]
 
 
-@pytest.mark.parametrize("item_set", SETS)
+@pytest.mark.parametrize("item_set", (*SETS, "sweep"))
 @pytest.mark.parametrize("variant", VARIANTS)
 def test_t3_unique_solution(items, item_set, variant):
     for item in items[item_set, "T3"]:

@@ -41,9 +41,9 @@ def build(item_set: str) -> dict[str, list[dict]]:
 def build_sweep() -> dict[str, list[dict]]:
     """Items at every level of the sweep; ``difficulty`` holds the level."""
     config = experiment_config()["sweep"]
-    modules = {"T1": t1_arith, "T2": t2_decision}
+    modules = {"T1": t1_arith, "T2": t2_decision, "T3": t3_logic}
     return {task: [module.build(config["seed_start"] + 100 * level + i, level, level)
-                   for level in sorted(module.LEVELS)
+                   for level in getattr(module, "SWEEP_LEVELS", sorted(module.LEVELS))
                    for i in range(config["items_per_level"])]
             for task, module in modules.items()}
 
