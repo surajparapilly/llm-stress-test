@@ -3,7 +3,7 @@
 Nothing is sent to a paid API unless --submit is given; without it the command only prints the
 cost projection (token counting is free). --mock runs everything offline into results/mock/.
 
-  runner run pilot2 haiku [--submit | --mock]
+  runner run pilot3 haiku [--submit | --mock]
   runner status
 """
 
@@ -29,8 +29,9 @@ from costs import BudgetExceeded, logged_spend
 from executor import Call, Executor, InvalidRequest, NeedsReconciliation
 from prompts.build import paraphrase_assignment, render
 
-PHASES = ("pilot2", "main")
-ITEM_FOLDERS = ("pilot", "pilot2", "sweep", "v1")
+PILOT = experiment_config()["items"]["pilot_phase"]
+PHASES = (PILOT, "main")
+ITEM_FOLDERS = ("pilot", "pilot2", PILOT, "sweep", "v1")
 FREEZE_TAG = "v1-frozen"
 
 

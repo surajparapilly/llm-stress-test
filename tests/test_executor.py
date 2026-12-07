@@ -16,7 +16,7 @@ def item_index(items):
 
 @pytest.fixture
 def calls():
-    return runner.plan("pilot2", "haiku", ["C0"])[:40]
+    return runner.plan("pilot3", "haiku", ["C0"])[:40]
 
 
 def build(tmp_path, items, fail_rate=0.0, client=None, **budget):
@@ -28,8 +28,8 @@ def build(tmp_path, items, fail_rate=0.0, client=None, **budget):
 
 
 def test_plan_is_shuffled_deterministically():
-    first = runner.plan("pilot2", "haiku", ["C0", "C1", "C2"])
-    second = runner.plan("pilot2", "haiku", ["C0", "C1", "C2"])
+    first = runner.plan("pilot3", "haiku", ["C0", "C1", "C2"])
+    second = runner.plan("pilot3", "haiku", ["C0", "C1", "C2"])
     ids = [c.call_id for c in first]
     assert ids == [c.call_id for c in second]
     assert len(ids) == len(set(ids)) == 120 * 12
@@ -38,7 +38,7 @@ def test_plan_is_shuffled_deterministically():
 
 
 def test_log_reads_do_not_grow_with_the_number_of_calls(tmp_path, item_index, monkeypatch):
-    many = runner.plan("pilot2", "haiku", ["C0"])
+    many = runner.plan("pilot3", "haiku", ["C0"])
     reads = []
     for size in (10, 200):
         executor = build(tmp_path / str(size), item_index)
@@ -199,4 +199,4 @@ def test_real_gates_block_unapproved_runs(tmp_path, monkeypatch):
     monkeypatch.setattr(runner, "frozen_tag_exists", lambda: False)
     with pytest.raises(runner.PlanError, match="v1-frozen"):
         runner.check_gates("main", "haiku", ["C0", "C1", "C2"], where, mock=False)
-    runner.check_gates("pilot2", "haiku", ["C0", "C1", "C2"], where, mock=False)
+    runner.check_gates("pilot3", "haiku", ["C0", "C1", "C2"], where, mock=False)

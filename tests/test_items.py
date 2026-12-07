@@ -13,27 +13,28 @@ from generators.build_items import (
 
 
 def test_regeneration_is_deterministic_and_matches_frozen_files(items):
-    for item_set, folder in (("main", "v1"), ("pilot2", "pilot2")):
+    for item_set, folder in (("main", "v1"), ("pilot3", "pilot3")):
         for task, rebuilt in build(item_set).items():
             assert rebuilt == items[folder, task]
     for task, rebuilt in build_sweep().items():
         assert rebuilt == items["sweep", task]
 
 
-def test_round_one_archive_is_intact():
+def test_pilot_archives_are_intact():
     assert verify_archive(directory("pilot")) == 120
+    assert verify_archive(directory("pilot2")) == 120
 
 
 def test_no_main_problem_appears_in_a_pilot_or_the_sweep(items):
     def texts(sets):
         return {i["text"] for (name, _), group in items.items() if name in sets for i in group}
 
-    assert not texts({"v1"}) & texts({"pilot", "pilot2", "sweep"})
+    assert not texts({"v1"}) & texts({"pilot", "pilot2", "pilot3", "sweep"})
 
 
 def test_t1_and_t2_use_the_levels_chosen_from_the_sweep(items):
     chosen = {"T1": {1: 3, 2: 4, 3: 5}, "T2": {1: 5, 2: 6, 3: 7}}
-    for item_set in ("v1", "pilot2"):
+    for item_set in ("v1", "pilot2", "pilot3"):
         for task, levels in chosen.items():
             for item in items[item_set, task]:
                 assert item["meta"]["level"] == levels[item["difficulty"]], item["item_id"]

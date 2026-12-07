@@ -38,8 +38,8 @@ analyze:
 # Whole pipeline on the mock client: free, offline, written to results/mock/.
 dryrun:
 	rm -rf results/mock
-	$(PY) runner --mock run pilot2 haiku
-	$(PY) judge pilot2 --mock
+	$(PY) runner --mock run pilot3 haiku
+	$(PY) judge pilot3 --mock
 	$(PY) pilot_report --mock
 	$(PY) runner --mock run main haiku
 	$(PY) manipulation haiku --mock
@@ -50,12 +50,12 @@ dryrun:
 	$(MAKE) analyze RESULTS=results/mock
 
 # --- Spending order from the spec -----------------------------------------------------
-# 1. Pilot (round 2): all 12 cells.
+# 1. Pilot (round 3): all 12 cells.
 pilot:
-	$(PAID) runner run pilot2 haiku $(SUBMIT)
+	$(PAID) runner run pilot3 haiku $(SUBMIT)
 
 judge-pilot:
-	$(PAID) judge pilot2 $(SUBMIT)
+	$(PAID) judge pilot3 $(SUBMIT)
 
 pilot-report:
 	$(PY) pilot_report

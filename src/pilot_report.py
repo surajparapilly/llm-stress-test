@@ -82,7 +82,7 @@ def main() -> None:
     args = parser.parse_args()
     config = experiment_config()
     where = paths(args.mock)
-    scored = score_phase("pilot2", where)
+    scored = score_phase(experiment_config()["items"]["pilot_phase"], where)
     if not scored:
         raise SystemExit("no pilot logs yet")
     success, needed = parse_success(scored), config["gates"]["min_parse_success"]

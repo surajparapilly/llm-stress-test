@@ -1,8 +1,9 @@
 """Write and verify the item sets.
 
-v1/ (main) and pilot2/ (current pilot) must match what the generators produce. sweep/ holds
-the difficulty-sweep items. pilot/ is the archive of pilot round 1: it was made by earlier
-generator settings, so it is only checked against its own hashes.
+v1/ (main) and the current pilot (``items.pilot_phase``) must match what the generators
+produce. sweep/ holds the difficulty-sweep items. pilot/ and pilot2/ are archives of pilot
+rounds 1 and 2: they were made by earlier generator settings, so they are only checked against
+their own hashes.
 """
 
 import argparse
@@ -11,6 +12,7 @@ from common import ITEMS_DIR, TASKS, experiment_config, read_jsonl, write_jsonl
 from generators import t1_arith, t2_decision, t3_logic, t4_risk
 from generators.base import item_hash
 
+ARCHIVES = ("pilot", "pilot2")
 GENERATORS = {"T1": t1_arith.generate, "T2": t2_decision.generate,
               "T3": t3_logic.generate, "T4": t4_risk.generate}
 
@@ -23,7 +25,7 @@ def preview_seeds(task: str, count: int) -> set[int]:
 
 def build(item_set: str) -> dict[str, list[dict]]:
     config = experiment_config()["items"]
-    if item_set == "pilot2":
+    if item_set == config["pilot_phase"]:
         start, count = config["pilot_seed_start"], config["pilot_per_task"]
     else:
         start, count = 0, config["main_per_task"]
@@ -68,8 +70,11 @@ def main() -> None:
     parser.add_argument("--check", action="store_true",
                         help="fail if regenerated items differ from the files on disk")
     args = parser.parse_args()
-    print(f"pilot (archive): {verify_archive(directory('pilot'))} items match their hashes")
-    sets = {"main": build("main"), "pilot2": build("pilot2"), "sweep": build_sweep()}
+    for archive in ARCHIVES:
+        count = verify_archive(directory(archive))
+        print(f"{archive} (archive): {count} items match their hashes")
+    pilot = experiment_config()["items"]["pilot_phase"]
+    sets = {"main": build("main"), pilot: build(pilot), "sweep": build_sweep()}
     for item_set, tasks in sets.items():
         for task, items in tasks.items():
             path = directory(item_set) / f"{task}.jsonl"

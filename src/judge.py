@@ -11,7 +11,7 @@ import sys
 from common import experiment_config, models_config, read_jsonl
 from costs import BudgetExceeded
 from executor import Call, InvalidRequest, NeedsReconciliation
-from runner import PlanError, make_executor, make_request, paths
+from runner import PHASES, PlanError, make_executor, make_request, paths
 from score import score_phase
 
 INSTRUCTIONS = """A model was asked to solve a problem and end with an ANSWER line. \
@@ -86,7 +86,7 @@ def run(phase: str, mock: bool, submit: bool) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("pilot2", "main"))
+    parser.add_argument("phase", choices=PHASES)
     parser.add_argument("--mock", action="store_true")
     parser.add_argument("--submit", action="store_true", help="spend real money")
     args = parser.parse_args()

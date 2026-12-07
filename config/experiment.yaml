@@ -14,7 +14,8 @@ items:
   version: v1
   main_per_task: 200
   pilot_per_task: 30
-  pilot_seed_start: 200000   # round 2; pilot items never overlap main or earlier pilot items
+  pilot_phase: pilot3        # current pilot; earlier pilots are archives
+  pilot_seed_start: 210000   # round 3; pilot items never overlap main or earlier pilot items
   preview_per_task: 20
   distractors_per_item: 10
 

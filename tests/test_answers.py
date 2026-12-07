@@ -6,7 +6,7 @@ from fractions import Fraction
 import pytest
 
 VARIANTS = ("text", "text_overload")
-SETS = ("v1", "pilot", "pilot2")
+SETS = ("v1", "pilot", "pilot2", "pilot3")
 
 
 def solve_t1(text: str) -> str:

@@ -8,7 +8,7 @@ import csv
 import re
 
 from common import ITEMS_DIR, TASKS, models_config, read_jsonl, write_jsonl
-from runner import ITEM_FOLDERS, paths
+from runner import ITEM_FOLDERS, PILOT, paths
 
 NON_ANSWERS = ("refused", "hedged_no_answer", "truncated", "parse_fail")
 ANSWER_LINE = re.compile(r"^\s*ANSWER\s*:(.*)$", re.IGNORECASE | re.MULTILINE)
@@ -159,7 +159,7 @@ def main() -> None:
     parser.add_argument("--mock", action="store_true")
     args = parser.parse_args()
     where = paths(args.mock)
-    for phase in ("pilot", "pilot2", "main"):
+    for phase in ("pilot", "pilot2", PILOT, "main"):
         scored = score_phase(phase, where)
         if not scored:
             print(f"{phase}: no raw logs yet")
