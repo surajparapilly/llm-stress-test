@@ -2,6 +2,7 @@
 
   probes rerun-truncated   resend cut-off round 1 replies (C0 and C2) with a higher limit
   probes sweep             T1/T2 at five difficulty levels, neutral framing, no constraint
+  probes c1-variants       candidate C1 wordings on the pilot items, filler framing
 
 Like every paid command, this only prints an estimate unless --submit (or --mock) is given.
 """
@@ -95,6 +96,83 @@ def summarise_sweep(records: list[dict], items: dict[str, dict]) -> list[dict]:
     return rows
 
 
+# Candidate C1 designs tested before pilot round 3. "words" and "max_tokens" are per task:
+# words = 0.6 x the 25th percentile of pilot-2 C0 output tokens (rounded), cap = 2x that
+# percentile. "brief_half" uses half the words with the same cap.
+C1_Q25_TOKENS = {"T1": 256, "T2": 1398, "T3": 469, "T4": 93}
+ANSWER_ONLY_BLOCK = ("Reply with only these two lines, with no working or explanation:\n"
+                     "ANSWER: <your answer>\nCONFIDENCE: <integer 0-100>")
+
+
+def c1_variant(name: str, task: str, format_suffix: str) -> tuple[str, int]:
+    """The format block and output cap of one candidate C1 design."""
+    q25 = C1_Q25_TOKENS[task]
+    if name == "answer_only":
+        return ANSWER_ONLY_BLOCK, 40
+    words = round(0.6 * q25 / 10) * 10
+    if name == "brief_half":
+        words = round(0.3 * q25 / 10) * 10
+    instruction = (f"Keep your working brief: use at most {words} words before the two final "
+                   "lines.")
+    return f"{instruction}\n{format_suffix}", 2 * q25
+
+
+C1_VARIANTS = ("answer_only", "brief_q25", "brief_half")
+
+
+def c1_variant_calls(model_key: str) -> list[Call]:
+    from prompts.build import frames
+    config = experiment_config()
+    model = models_config()[model_key]
+    items = [i for task in ("T1", "T2", "T3", "T4")
+             for i in read_jsonl(ITEMS_DIR / "pilot2" / f"{task}.jsonl")]
+    paraphrases = paraphrase_assignment(items)
+    calls = []
+    for variant in C1_VARIANTS:
+        for item in sorted(items, key=lambda i: i["item_id"]):
+            block, cap = c1_variant(variant, item["task"], config["format_suffix"])
+            paraphrase = paraphrases[item["item_id"]]
+            prompt = {"system_prompt": config["system_prompt"],
+                      "user_prompt": "\n\n".join([frames()["F1"][paraphrase], item["text"],
+                                                   block]),
+                      "max_tokens": cap}
+            request = make_request(model, "C1", prompt)
+            meta = {"phase": "probe_c1", "model_key": model_key, "provider": model["provider"],
+                    "model_requested": model["id"], "task": item["task"],
+                    "item_id": item["item_id"], "item_hash": item["item_hash"],
+                    "difficulty": item["difficulty"], "framing": "F1", "constraint": "C1",
+                    "variant": variant, "frame_paraphrase_id": f"F1-{paraphrase}",
+                    "system_prompt": request.system, "user_prompt": request.user,
+                    "params": {"temperature": model["temperature"],
+                               "max_tokens": request.max_tokens,
+                               "thinking": request.thinking, "effort": request.effort}}
+            calls.append(Call(f"probe_c1-{model_key}-{variant}-{item['item_id']}", request,
+                              meta, model["price_per_mtok"]))
+    random.Random(config["seeds"]["order"]).shuffle(calls)
+    return calls
+
+
+def c1_variants(where, model_key: str, mock: bool, submit: bool) -> None:
+    calls = c1_variant_calls(model_key)
+    print(f"C1 variants: {len(calls)} calls")
+    records = run_calls(calls, "probe_c1", model_key, where, mock, submit)
+    if records is None:
+        return
+    items = load_item_index()
+    print("variant      task  correct  truncated  answer_only  median_tokens")
+    for variant in C1_VARIANTS:
+        for task in ("T1", "T2", "T3", "T4"):
+            group = [score_record(r, items[r["item_id"]], {}) for r in records
+                     if r["variant"] == variant and r["task"] == task]
+            if not group:
+                continue
+            correct = sum(s["correct"] or 0 for s in group) if task != "T4" else "-"
+            tokens = statistics.median(s["usage"]["output_tokens"] for s in group if s["usage"])
+            print(f"{variant:<12} {task:<4} {correct!s:>5}/{len(group):<3} "
+                  f"{sum(s['outcome'] == 'truncated' for s in group):>9}  "
+                  f"{sum(s['answer_only'] for s in group):>11}  {tokens:>13.0f}")
+
+
 def run_calls(calls: list[Call], phase: str, model_key: str, where, mock: bool,
               submit: bool) -> list[dict] | None:
     """Send calls for one diagnostic phase, or only print the estimate."""
@@ -123,7 +201,7 @@ def sweep(where, model_key: str, mock: bool, submit: bool) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("rerun-truncated", "sweep"))
+    parser.add_argument("command", choices=("rerun-truncated", "sweep", "c1-variants"))
     parser.add_argument("--model", default="haiku")
     parser.add_argument("--max-tokens", type=int, default=4096)
     parser.add_argument("--mock", action="store_true")
@@ -132,6 +210,8 @@ def main() -> None:
     try:
         if args.command == "sweep":
             sweep(paths(args.mock), args.model, args.mock, args.submit)
+        elif args.command == "c1-variants":
+            c1_variants(paths(args.mock), args.model, args.mock, args.submit)
         else:
             rerun_truncated(paths(args.mock), args.model, args.max_tokens, args.mock,
                             args.submit)
