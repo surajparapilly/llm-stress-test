@@ -105,6 +105,56 @@ and its projected cost (US$7.26 for 20 items per task, before thinking tokens) d
 budget. The preview code stays; `config/models.yaml` blocks the model. The exploratory
 model-size comparison is not possible in phase 1.
 
+### C5. Changes after pilot round 2 (2026-12-07, before the freeze, delegated by the study owner)
+
+The study owner asked for the pilot problems to be fixed without choosing between options;
+these choices were made under that delegation. The spec has not been updated; where they
+differ, this log applies. Probe data is in `results/raw/probe_c1/` and `results/raw/sweep/`
+(US$0.0549 and about US$0.02) and is never pooled with other runs.
+
+**a. C1 probe.** Three C1 designs, F1 framing, the 120 pilot-2 items each (Haiku):
+
+| Design | T1 correct | T2 correct | T3 correct | Cut off (T1/T2/T3/T4) |
+| --- | --- | --- | --- | --- |
+| Answer lines only, reworded so the suffix asks for nothing else; cap 40 | 0/30 | 3/30 | 10/30 | 29/14/7/5 |
+| Brief working, words = 0.6 × q25; cap 2 × q25 | 18/30 | 16/30 | 18/30 | 5/0/12/0 |
+| Brief working, words = 0.3 × q25; cap 2 × q25 | 19/30 | 18/30 | 20/30 | 1/0/9/0 |
+
+q25 = 25th percentile of C0 output tokens. For comparison, pilot-2 C0 accuracy was 78%, 77%
+and 94%. Rewording did not stop answer-only replies from showing working, and T1 stayed at the
+floor. Haiku largely ignores word limits: brief-working replies were about as long as C0
+replies.
+
+**b. New C1.** "Keep your working brief: use at most {words} words before the two final
+lines.", lowest effort, `max_tokens` = 2 × q25, words = 0.3 × q25 (rounded to 10); values per
+task are in `config/experiment.yaml`. This replaces C2c. Because the model does not follow the
+word limit, **C1 works mainly through the hard cap**: the longest replies are cut off and,
+as the spec's primary analysis already requires, scored incorrect. The sensitivity analysis
+that drops non-answers shows the effect without cut-offs.
+
+**c. Truncation gate** (C2d) now applies to C0 and C2 only. C1 cut-offs are part of the
+manipulation and are reported, not gated.
+
+**d. Output limit for C0 and C2** is **4,096** (the spec value), replacing 3,072 (C2a). The
+longest T3 level-6 sweep reply used 3,209 tokens, and 9/120 T2 C2 replies were cut off at
+3,072 in pilot 2.
+
+**e. Harder T3.** Pilot 2 had T3 at 113/120 at C0 (40/40 at difficulties 1 and 2). Levels 4–6
+were added (level 4: 5 houses × 4 categories with fewer direct clues; 5: 6 × 4; 6: 6 × 4
+with fewer direct clues). Sweep, F0 × C0, 10 items per level: level 3 9/10, 4 10/10,
+5 9/10, 6 6/10. Item difficulty 1–3 now uses **levels 3, 5 and 6** (24/30 = 80% in the
+sweep; imprecise). Main and pilot T3 items were regenerated.
+
+**f. 400 items per task** (was 200). Pilot 2 gave 49% power for a 4-point H1 effect at 200
+and about 81% at 400 (simplified simulation). Seeds 0–199 are unchanged for T1, T2 and T4.
+
+**g. T4 redraw.** At 400 items, seed 204 gave the same text as seed 124. When a T4 text
+repeats an earlier seed, the generator now redraws amounts and scenario from a separate random
+stream (`meta.redraw`). One main item (T4-000204) was redrawn; no other item changed.
+
+**h. Pilot round 3** uses new items (`data/items/pilot3/`, seeds from 210000). Pilot 2 is
+now an archive checked against its hashes.
+
 ## Pilot round 2 (2026-12-01 to 12-02): not ready to freeze
 
 Haiku, 1,440 calls on new items, none failed, US$0.2722. Total spend so far: US$0.4857.
