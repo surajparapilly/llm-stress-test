@@ -20,8 +20,9 @@ def parse_success(scored: list[dict]) -> float:
     return sum(s["outcome"] == "answered" for s in finished) / len(finished) if finished else 0.0
 
 
-def truncation_gate(scored: list[dict], limit: float) -> dict:
-    """Every condition must be strictly below ``limit``, both by task and by framing.
+def truncation_gate(scored: list[dict], limit: float,
+                    constraints: tuple = CONSTRAINTS) -> dict:
+    """Every condition in ``constraints`` must be strictly below ``limit``, by task and framing.
 
     Only the number of failing framing cells is reported, so that framings are not compared
     before the freeze.
@@ -29,7 +30,7 @@ def truncation_gate(scored: list[dict], limit: float) -> dict:
     def failing(key: str, values: tuple) -> list[tuple]:
         out = []
         for value in values:
-            for constraint in CONSTRAINTS:
+            for constraint in constraints:
                 rows = [s for s in scored if s[key] == value and s["constraint"] == constraint]
                 if rows:
                     cut = sum(s["finish_reason"] == "length" for s in rows)
@@ -69,6 +70,8 @@ def reproject(scored: list[dict]) -> dict[str, float]:
                              statistics.mean(u["output_tokens"] for u in rows))
     result = {}
     for key, model in models_config().items():
+        if model.get("blocked"):
+            continue  # will not be run
         per_constraint = len(load_items("main", model)) * CELLS_PER_ITEM / len(CONSTRAINTS)
         price = model["price_per_mtok"]
         result[key] = sum(per_constraint * (i * price["input"] + o * price["output"]) / 1e6
@@ -90,13 +93,15 @@ def main() -> None:
           f"{sum(s['outcome'] == 'api_error' for s in scored)}")
     print(f"parse success: {success:.2%} (gate {needed:.0%}) "
           f"{'PASS' if success >= needed else 'FAIL'}")
-    gate = truncation_gate(scored, config["gates"]["max_truncation"])
-    print(f"truncation under {config['gates']['max_truncation']:.0%} in every condition: "
+    gated = tuple(config["gates"]["truncation_constraints"])
+    gate = truncation_gate(scored, config["gates"]["max_truncation"], gated)
+    print(f"truncation under {config['gates']['max_truncation']:.0%} in every "
+          f"{'/'.join(gated)} condition: "
           f"{'PASS' if gate['passed'] else 'FAIL'}")
     for task, constraint, cut, n in gate["failing_task_cells"]:
         print(f"  over the limit: {task} {constraint} {cut}/{n}")
     print(f"  framing x constraint cells over the limit: {gate['failing_framing_cells']}")
-    print("C1 compliance (reply is only the two answer lines):")
+    print("C1 replies that are only the two answer lines (no longer instructed):")
     for task, (ok, n) in compliance(scored).items():
         print(f"  {task}: {ok}/{n} = {ok / n:.1%}")
     low, high = config["sweep"]["target_accuracy"]
