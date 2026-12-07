@@ -31,7 +31,14 @@ def build(item_set: str) -> dict[str, list[dict]]:
         start, count = 0, config["main_per_task"]
     result = {}
     for task in TASKS:
-        items = [GENERATORS[task](seed) for seed in range(start, start + count)]
+        items, seen = [], set()
+        for seed in range(start, start + count):
+            item, attempt = GENERATORS[task](seed), 0
+            while item["text"] in seen:  # only T4 has few enough draws to repeat
+                attempt += 1
+                item = t4_risk.generate(seed, attempt)
+            seen.add(item["text"])
+            items.append(item)
         if item_set == "main":
             chosen = preview_seeds(task, config["preview_per_task"])
             for item in items:

@@ -51,8 +51,12 @@ def _payoffs(ratio: Fraction, percent: int, rng) -> tuple[int, int]:
             return sure, gamble.numerator
 
 
-def generate(seed: int) -> dict:
-    rng = rng_for("T4", seed)
+def generate(seed: int, attempt: int = 0) -> dict:
+    """``attempt`` > 0 redraws the amounts and scenario when an earlier seed gave the same text.
+
+    Attempt 0 is the original draw, so items that were never duplicates are unchanged.
+    """
+    rng = rng_for("T4", seed, "item" if attempt == 0 else f"item-{attempt}")
     cell = design_cell(seed)
     ratio = Fraction(cell["ev_ratio"])
     percent = rng.choice(PROBABILITIES[cell["difficulty"]])
@@ -96,5 +100,6 @@ def generate(seed: int) -> dict:
         first_slot=1,
         meta={**{k: v for k, v in cell.items() if k != "difficulty"}, "percent": percent,
               "sure_amount": sure, "gamble_amount": gamble, "gamble_letter": gamble_letter,
-              "ev_optimal": optimal, "project": project},
+              "ev_optimal": optimal, "project": project,
+              **({"redraw": attempt} if attempt else {})},
     )
