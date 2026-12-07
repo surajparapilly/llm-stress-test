@@ -1,7 +1,7 @@
-# Preregistration (DRAFT: not frozen, not submitted)
+# Preregistration (frozen at tag `v1-frozen`, 2026-12-07; not yet posted on OSF)
 
-To be finalised after the pilot, committed with the item hashes and analysis scripts, tagged
-`v1-frozen` and posted on OSF before the main run.
+Committed with the item hashes (`data/items/v1/HASHES.txt`) and analysis scripts before the
+main run.
 
 ## Question
 
@@ -53,9 +53,9 @@ with main-run data. Phase 1 runs Claude Haiku 5.5 only; the Opus preview was dro
 
 ## Sample
 
-400 items per task × 12 cells (19,200 calls). Power for a 4-point H1 effect: **to be filled in
-from the round 3 pilot simulation**. If it is below 80%, the detectable effect size is reported; the budget cap
-takes priority over sample size.
+400 items per task × 12 cells (19,200 calls). Power for a 4-point H1 effect (round 3 pilot simulation, 500 runs): 65%; 80% power is reached
+at a 5-point effect. The budget cap takes priority over sample size, so N stays at 400 and
+this detectable effect is reported with the results.
 
 ## Exploratory (outside the five primary tests)
 

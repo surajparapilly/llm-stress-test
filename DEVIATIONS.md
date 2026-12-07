@@ -155,6 +155,29 @@ stream (`meta.redraw`). One main item (T4-000204) was redrawn; no other item cha
 **h. Pilot round 3** uses new items (`data/items/pilot3/`, seeds from 210000). Pilot 2 is
 now an archive checked against its hashes.
 
+## Pilot round 3 (2026-12-07): ready to freeze
+
+Haiku, 1,440 calls on new items, none failed, US$0.4065. Total spend before the main run,
+including the manipulation check: US$0.9748. Figures are pooled over framings except the
+F0 × C0 accuracy.
+
+| Gate or target | Result |
+| --- | --- |
+| Parse success at least 98% | Passed: 99.9% (one reply sent to the refusal judge) |
+| Under 2% cut off in every C0 and C2 condition | Passed: none cut off |
+| T1, T2 accuracy at F0 × C0, target 65–80% | T1 83%, T2 70% (30 items each). Pooled at C0: T1 73%, T2 63%, T3 67% |
+| C1 effect (pooled framings) | T1 57% (9% cut off), T2 55%, T3 73%, no T2–T4 cut-offs |
+| Power for a 4-point H1 effect, 400 items per task | **65%** (target 80%); 80% from 5 points |
+| Projected total | US$6.38 against the US$9.00 cap |
+
+- Power fell from the round 2 projection because accuracy is now mid-range on all three tasks,
+  and between-item SD is 1.8 on the log-odds scale. 500 items per task would add only a few
+  points of power and leave little room under the US$8.50 stop line, so N stays at 400 and
+  the detectable effect (5 points at 80% power) is reported, as the spec requires.
+- C1 is a weak manipulation on T3: its cap (2,380 tokens) cut off no reply.
+- Manipulation check (50 prompts per level, 1–7): F0 2.20, F1 2.18, F2 3.98, F3 4.50. Only
+  34/50 F3 ratings were readable.
+
 ## Pilot round 2 (2026-12-01 to 12-02): not ready to freeze
 
 Haiku, 1,440 calls on new items, none failed, US$0.2722. Total spend so far: US$0.4857.
