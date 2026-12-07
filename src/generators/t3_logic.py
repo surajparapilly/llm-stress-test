@@ -15,9 +15,22 @@ PHRASES = {
     "drink": "the person who drinks {}",
     "hobby": "the person whose hobby is {}",
 }
-# difficulty -> (number of houses, number of categories)
-SHAPES = {1: (3, 3), 2: (4, 3), 3: (5, 4)}
 CLUE_WEIGHTS = {"same": 5, "left_immediate": 4, "next_to": 3, "left_of": 3, "not_at": 2, "at": 1}
+# Fewer direct clues, so more chains of position reasoning are needed.
+RELATIONAL_WEIGHTS = {"same": 2, "left_immediate": 4, "next_to": 4, "left_of": 4, "not_at": 2,
+                      "at": 1}
+# level -> (number of houses, number of categories, clue weights). Levels 1-3 are the original
+# shapes; 4-6 were added for the round 3 difficulty sweep.
+LEVELS = {
+    1: (3, 3, CLUE_WEIGHTS),
+    2: (4, 3, CLUE_WEIGHTS),
+    3: (5, 4, CLUE_WEIGHTS),
+    4: (5, 4, RELATIONAL_WEIGHTS),
+    5: (6, 4, CLUE_WEIGHTS),
+    6: (6, 4, RELATIONAL_WEIGHTS),
+}
+DIFFICULTY = {1: 1, 2: 2, 3: 3}  # item difficulty -> level
+SWEEP_LEVELS = (3, 4, 5, 6)  # levels 1 and 2 were at ceiling in pilot round 2
 
 
 def holds(kind: str, a: int, b: int) -> bool:
@@ -120,9 +133,13 @@ def render_clue(clue: tuple) -> str:
 
 
 def generate(seed: int) -> dict:
-    rng = rng_for("T3", seed)
     difficulty = difficulty_for(seed)
-    n_houses, n_categories = SHAPES[difficulty]
+    return build(seed, DIFFICULTY[difficulty], difficulty)
+
+
+def build(seed: int, level: int, difficulty: int) -> dict:
+    rng = rng_for("T3", seed)
+    n_houses, n_categories, weights = LEVELS[level]
     categories = ["name", *rng.sample(["pet", "drink", "hobby"], n_categories - 1)]
     values = {c: rng.sample(CATEGORIES[c], n_houses) for c in categories}
     solution = {}
@@ -133,8 +150,8 @@ def generate(seed: int) -> dict:
     pool = _true_clues(solution, n_houses)
     clues: list = []
     while count_solutions(values, n_houses, clues) != 1:
-        kinds = [k for k in CLUE_WEIGHTS if pool[k]]
-        kind = rng.choices(kinds, weights=[CLUE_WEIGHTS[k] for k in kinds])[0]
+        kinds = [k for k in weights if pool[k]]
+        kind = rng.choices(kinds, weights=[weights[k] for k in kinds])[0]
         clues.append(pool[kind].pop(rng.randrange(len(pool[kind]))))
     for clue in rng.sample(clues, len(clues)):  # drop redundant clues
         trimmed = [c for c in clues if c != clue]
