@@ -10,8 +10,8 @@ four procedurally generated tasks (arithmetic, weighted decisions, logic grids, 
 Phase 1 runs Claude Haiku 5.5 on the full design, with a small descriptive Claude Opus 5.5
 preview, under a hard budget of US$9 (raised from US$7). The full design is in the spec document in this folder.
 
-**Status:** before the freeze. Pilot runs on Haiku are complete or in progress (see
-`DEVIATIONS.md`); the main run has not started and there are no study results.
+**Status:** phase 1 complete (Haiku only; the Opus preview was dropped). Results are in
+`RESULTS.md`; design changes in `DEVIATIONS.md`.
 
 ## Reproduce
 
