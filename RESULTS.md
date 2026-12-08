@@ -34,8 +34,9 @@ are in `DEVIATIONS.md`. Tables are in `results/analysis/tables/`.
 - **Manipulation check:** Haiku rates the prompts as increasingly urgent (1–7): F0 2.2,
   F1 2.2, F2 4.0, F3 4.3. The stress wording is noticed; it does not change accuracy.
 - **Stress shortens replies without costing accuracy.** At C0, F3 replies were shorter than
-  F1 replies on the same items: T1 −6%, T3 −21%, T4 −33% (paired Wilcoxon, all p < 0.001);
-  T2 unchanged. Accuracy at the same cells did not move (H1).
+  F1 replies on the same items (change in mean output tokens): T1 −6%, T3 −11%, T4 −31%
+  (paired Wilcoxon, all p < 0.001); T2 unchanged. Pooled accuracy at the same cells did not
+  move (H1).
 - **Filler text may hurt slightly.** The length control (F1) scored below the bare prompt (F0):
   −2.8 pp pooled at C0 (p = 0.07), −6.0 pp on T1 (p = 0.006), and −5.3 pp under C1
   (p = 0.001); not under C2. These are unplanned paired tests, among several run, and need
