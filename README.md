@@ -8,7 +8,7 @@ A within-item 4 × 3 experiment: four framings (neutral, length-matched filler, 
 high stress) crossed with three constraints (none, output budget, information overload), on
 four procedurally generated tasks (arithmetic, weighted decisions, logic grids, risk choices).
 Phase 1 runs Claude Haiku 5.5 on the full design, with a small descriptive Claude Opus 5.5
-preview, under a hard budget of US$9 (raised from US$7). The full design is in the spec document in this folder.
+preview, under a hard budget of $9. The full design is in the spec document in this folder.
 
 **Status:** phase 1 complete (Haiku only; the Opus preview was dropped). Results are in
 `RESULTS.md`; design changes in `DEVIATIONS.md`. A written report with figures is in
