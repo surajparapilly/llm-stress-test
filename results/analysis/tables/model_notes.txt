@@ -1,0 +1,5 @@
+primary accuracy model: Frame-paraphrase random intercept dropped: that model did not converge or was singular.
+primary risk model: Frame-paraphrase random intercept dropped: that model did not converge or was singular. WARNING, reduced model did not converge cleanly: unable to evaluate scaled gradient; Model failed to converge: degenerate  Hessian with 3 negative eigenvalues
+drop_non_answers accuracy model: Frame-paraphrase random intercept dropped: that model did not converge or was singular.
+drop_non_answers risk model: Frame-paraphrase random intercept dropped: that model did not converge or was singular. WARNING, reduced model did not converge cleanly: unable to evaluate scaled gradient; Model failed to converge: degenerate  Hessian with 3 negative eigenvalues
+Software: R 4.4.2, lme4 1.1.36, emmeans 1.10.7

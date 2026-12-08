@@ -1,0 +1,7 @@
+T4 base model: Frame-paraphrase random intercept dropped: that model did not converge or was singular. WARNING, reduced model did not converge cleanly: unable to evaluate scaled gradient; Model failed to converge: degenerate  Hessian with 3 negative eigenvalues
+WARNING, framing:domain model: unable to evaluate scaled gradient
+WARNING, framing:domain model: Model failed to converge: degenerate  Hessian with 1 negative eigenvalues
+WARNING, framing:advantage model: unable to evaluate scaled gradient
+WARNING, framing:advantage model: Model failed to converge: degenerate  Hessian with 1 negative eigenvalues
+H5 gain-only model: Frame-paraphrase random intercept dropped: that model did not converge or was singular. Reduced model is singular: item variance is estimated at zero.
+H5 loss-only model: Frame-paraphrase random intercept dropped: that model did not converge or was singular.
