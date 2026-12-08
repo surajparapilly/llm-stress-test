@@ -1,6 +1,6 @@
 # llm-stress-test
 
-Does stress change LLM accuracy? Separating stressful wording from real constraints.
+It is well understood that humans perform much worse under stress. Does stress change LLM accuracy or performance at all? Separating stressful wording from real constraints.
 
 ## What this is
 
