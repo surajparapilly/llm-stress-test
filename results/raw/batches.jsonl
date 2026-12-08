@@ -31,3 +31,15 @@
 {"event": "intent", "intent_id": "intent-20261207T140908-9c84d3", "log_path": "manipulation/calls_haiku.jsonl", "n_calls": 200, "reserved_usd": 0.0138171, "run_id": "run-20261207T140852-1e883b", "timestamp_utc": "2026-12-07T14:09:08.400+00:00"}
 {"batch_id": "msgbatch_01HXxiJtcW1p9moJdWCjEBBN", "event": "submitted", "intent_id": "intent-20261207T140908-9c84d3", "timestamp_utc": "2026-12-07T14:09:09.292+00:00"}
 {"batch_id": "msgbatch_01HXxiJtcW1p9moJdWCjEBBN", "event": "collected", "intent_id": "intent-20261207T140908-9c84d3", "timestamp_utc": "2026-12-07T14:12:44.627+00:00"}
+{"event": "intent", "intent_id": "intent-20261208T034440-4af289", "log_path": "main/calls_haiku.jsonl", "n_calls": 8750, "reserved_usd": 7.52490915, "run_id": "run-20261208T032043-249769", "timestamp_utc": "2026-12-08T03:44:41.364+00:00"}
+{"batch_id": "msgbatch_01G82z1REHRTBpsDeycUwrAZ", "event": "submitted", "intent_id": "intent-20261208T034440-4af289", "timestamp_utc": "2026-12-08T03:44:50.084+00:00"}
+{"batch_id": "msgbatch_01G82z1REHRTBpsDeycUwrAZ", "event": "collected", "intent_id": "intent-20261208T034440-4af289", "timestamp_utc": "2026-12-08T03:53:32.091+00:00"}
+{"event": "intent", "intent_id": "intent-20261208T035334-f8e2a7", "log_path": "main/calls_haiku.jsonl", "n_calls": 5859, "reserved_usd": 5.0343196, "run_id": "run-20261208T032043-249769", "timestamp_utc": "2026-12-08T03:53:34.575+00:00"}
+{"batch_id": "msgbatch_01Dm9CZcXCWGUSCNdQNbqiUa", "event": "submitted", "intent_id": "intent-20261208T035334-f8e2a7", "timestamp_utc": "2026-12-08T03:53:40.491+00:00"}
+{"batch_id": "msgbatch_01Dm9CZcXCWGUSCNdQNbqiUa", "event": "collected", "intent_id": "intent-20261208T035334-f8e2a7", "timestamp_utc": "2026-12-08T03:59:19.836+00:00"}
+{"event": "intent", "intent_id": "intent-20261208T035923-4ea50a", "log_path": "main/calls_haiku.jsonl", "n_calls": 3945, "reserved_usd": 3.367297, "run_id": "run-20261208T032043-249769", "timestamp_utc": "2026-12-08T03:59:23.700+00:00"}
+{"batch_id": "msgbatch_01K1gTRtfkaw9oEsiwLqyL5V", "event": "submitted", "intent_id": "intent-20261208T035923-4ea50a", "timestamp_utc": "2026-12-08T03:59:28.616+00:00"}
+{"batch_id": "msgbatch_01K1gTRtfkaw9oEsiwLqyL5V", "event": "collected", "intent_id": "intent-20261208T035923-4ea50a", "timestamp_utc": "2026-12-08T04:04:37.627+00:00"}
+{"event": "intent", "intent_id": "intent-20261208T040441-5c1db3", "log_path": "main/calls_haiku.jsonl", "n_calls": 646, "reserved_usd": 0.56397365, "run_id": "run-20261208T032043-249769", "timestamp_utc": "2026-12-08T04:04:41.189+00:00"}
+{"batch_id": "msgbatch_01CdLkf6g6pq1hQbZG7xrj9v", "event": "submitted", "intent_id": "intent-20261208T040441-5c1db3", "timestamp_utc": "2026-12-08T04:04:42.293+00:00"}
+{"batch_id": "msgbatch_01CdLkf6g6pq1hQbZG7xrj9v", "event": "collected", "intent_id": "intent-20261208T040441-5c1db3", "timestamp_utc": "2026-12-08T04:07:48.285+00:00"}
