@@ -11,7 +11,12 @@ Phase 1 runs Claude Haiku 5.5 on the full design, with a small descriptive Claud
 preview, under a hard budget of US$9 (raised from US$7). The full design is in the spec document in this folder.
 
 **Status:** phase 1 complete (Haiku only; the Opus preview was dropped). Results are in
-`RESULTS.md`; design changes in `DEVIATIONS.md`.
+`RESULTS.md`; design changes in `DEVIATIONS.md`. A written report with figures is in
+`reports/phase1-report.pdf`.
+
+The two main-run JSONL files (`results/raw/main/calls_haiku.jsonl` and
+`results/scored/main.jsonl`, about 110 MB each) are stored with Git LFS. Install
+[Git LFS](https://git-lfs.com) before cloning, or run `git lfs pull` afterwards.
 
 ## Reproduce
 
